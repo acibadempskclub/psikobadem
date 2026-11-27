@@ -296,6 +296,7 @@ html, body {
 .folder-item[data-index="5"] { z-index: 5; }
 .folder-item[data-index="6"] { z-index: 6; }
 .folder-item[data-index="7"] { z-index: 7; }
+.folder-item[data-index="8"] { z-index: 8; }
 
 /* SVG Canvas */
 .folder-svg {
@@ -579,13 +580,14 @@ html, body {
   transition: background 0.2s ease;
 }
 
-.tab-hitbox[data-tab-index="1"] { top: 5.2%; left: 68%; width: 28%; height: 7.4%; }
-.tab-hitbox[data-tab-index="2"] { top: 12.6%; left: 68%; width: 28%; height: 7.4%; }
-.tab-hitbox[data-tab-index="3"] { top: 20.0%; left: 68%; width: 28%; height: 7.4%; }
-.tab-hitbox[data-tab-index="4"] { top: 27.5%; left: 68%; width: 28%; height: 7.4%; }
-.tab-hitbox[data-tab-index="5"] { top: 35.0%; left: 68%; width: 28%; height: 7.4%; }
-.tab-hitbox[data-tab-index="6"] { top: 42.4%; left: 68%; width: 28%; height: 7.4%; }
-.tab-hitbox[data-tab-index="7"] { top: 49.8%; left: 60%; width: 36%; height: 7.6%; }
+.tab-hitbox[data-tab-index="1"] { top: 4.4%; left: 68%; width: 28%; height: 6.5%; }
+.tab-hitbox[data-tab-index="2"] { top: 11.0%; left: 68%; width: 28%; height: 6.5%; }
+.tab-hitbox[data-tab-index="3"] { top: 17.6%; left: 68%; width: 28%; height: 6.5%; }
+.tab-hitbox[data-tab-index="4"] { top: 24.2%; left: 68%; width: 28%; height: 6.5%; }
+.tab-hitbox[data-tab-index="5"] { top: 30.8%; left: 68%; width: 28%; height: 6.5%; }
+.tab-hitbox[data-tab-index="6"] { top: 37.4%; left: 68%; width: 28%; height: 6.5%; }
+.tab-hitbox[data-tab-index="7"] { top: 44.0%; left: 68%; width: 28%; height: 6.5%; }
+.tab-hitbox[data-tab-index="8"] { top: 50.5%; left: 60%; width: 36%; height: 7.4%; }
 
 .tab-hitbox:hover, .tab-hitbox:focus-visible {
   background: rgba(255, 255, 255, 0.1);

@@ -76,6 +76,17 @@ document.addEventListener('DOMContentLoaded', () => {
       cover: 'assets/covers/cover_6.jpg'
     },
     7: {
+      number: '7.',
+      badgeText: '7. SAYI',
+      title: '7. Sayı',
+      theme: 'Öğrenme ve Adaptasyon (Kasım 2026)',
+      fullTitle: 'Psikobadem Dergisi — Sayı 7: Öğrenme ve Adaptasyon',
+      type: 'iframe',
+      url: 'https://heyzine.com/flip-book/a1f094fff0.html#page/1',
+      originalUrl: 'https://heyzine.com/flip-book/a1f094fff0.html#page/1',
+      cover: 'assets/covers/cover_sayi7.jpg'
+    },
+    8: {
       number: 'ÖZEL',
       badgeText: 'ÖZEL SAYI',
       title: 'Özel Sayı',
@@ -300,8 +311,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnNextPage = document.getElementById('btn-next-page');
   const pageCounter = document.getElementById('page-counter');
 
-  let currentIssueIndex = 7;
-  let currentActivePreviewIndex = 7;
+  let currentIssueIndex = 8;
+  let currentActivePreviewIndex = 8;
   let pageFlipInstance = null;
   let coverSwitchTimeout = null;
 
@@ -321,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function resetFolderDossier() {
     folderLayers.forEach(folder => folder.classList.remove('is-hovered'));
-    currentActivePreviewIndex = 7;
+    currentActivePreviewIndex = 8;
   }
 
   // =========================================================================
@@ -876,10 +887,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (requestedSayi) {
     let targetIndex = null;
     if (requestedSayi.toLowerCase() === 'ozel' || requestedSayi.toLowerCase() === 'özel') {
-      targetIndex = 7;
+      targetIndex = 8;
     } else {
       const parsed = parseInt(requestedSayi, 10);
-      if (parsed >= 1 && parsed <= 7) targetIndex = parsed;
+      if (parsed >= 1 && parsed <= 8) targetIndex = parsed;
     }
     if (targetIndex) {
       openIssue(targetIndex, true);
