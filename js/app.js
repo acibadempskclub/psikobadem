@@ -87,9 +87,21 @@ document.addEventListener('DOMContentLoaded', () => {
       cover: 'assets/covers/cover_sayi7.jpg'
     },
     8: {
+      number: 'ÖZEL • TEMMUZ',
+      badgeText: 'ÖZEL • TEMMUZ',
+      title: 'Özel Sayı (Temmuz 2026)',
+      theme: 'Psikolojinin Tarihi ve Geleceği (31 Sayfa)',
+      fullTitle: 'Psikobadem Dergisi — Özel Sayı: Psikolojinin Tarihi ve Geleceği',
+      type: 'native',
+      totalPages: 31,
+      pagesPath: 'assets/ozel1_pages',
+      originalUrl: '',
+      cover: 'assets/covers/cover_ozel1.webp'
+    },
+    9: {
       number: 'ÖZEL',
       badgeText: 'ÖZEL SAYI',
-      title: 'Özel Sayı',
+      title: 'Özel Sayı (Eylül 2026)',
       theme: 'Psikobadem Özel Edisyonu',
       fullTitle: 'Psikobadem Dergisi — Özel Sayı',
       type: 'iframe',
@@ -311,8 +323,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnNextPage = document.getElementById('btn-next-page');
   const pageCounter = document.getElementById('page-counter');
 
-  let currentIssueIndex = 8;
-  let currentActivePreviewIndex = 8;
+  let currentIssueIndex = 9;
+  let currentActivePreviewIndex = 9;
   let pageFlipInstance = null;
   let coverSwitchTimeout = null;
 
@@ -332,7 +344,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function resetFolderDossier() {
     folderLayers.forEach(folder => folder.classList.remove('is-hovered'));
-    currentActivePreviewIndex = 8;
+    currentActivePreviewIndex = 9;
   }
 
   // =========================================================================
@@ -563,18 +575,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // Build Pages HTML
     let pagesHtml = '';
 
-    if (index === 5) {
-      // Issue 5 (34 High-Res Pages)
+    if (data.type === 'native' && data.pagesPath && data.totalPages) {
       for (let p = 1; p <= data.totalPages; p++) {
         pagesHtml += `
           <div class="book-page" data-density="${p === 1 || p === data.totalPages ? 'hard' : 'soft'}">
-            <img src="${data.pagesPath}/${p}.webp" alt="Psikobadem Sayı 5 - Sayfa ${p}" loading="${p <= 4 ? 'eager' : 'lazy'}" />
+            <img src="${data.pagesPath}/${p}.webp" alt="Psikobadem ${data.title} - Sayfa ${p}" loading="${p <= 4 ? 'eager' : 'lazy'}" />
           </div>
         `;
       }
-    } else if (index === 7) {
-      // Özel Sayı (8 Curated Editorial Pages)
-      pagesHtml = generateSpecialIssuePages();
     }
 
     flipbookContainer.innerHTML = pagesHtml;
@@ -600,7 +608,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showCover: true,
         mobileScrollSupport: false,
         usePortrait: isMobile,
-        startPage: Math.min(startPageIndex, (index === 5 ? 33 : 7))
+        startPage: Math.min(startPageIndex, (data.totalPages ? data.totalPages - 1 : 0))
       });
 
       pageFlipInstance.loadFromHTML(document.querySelectorAll('.book-page'));
@@ -886,11 +894,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const requestedSayi = urlParams.get('sayi') || urlParams.get('issue') || window.location.hash.replace('#', '');
   if (requestedSayi) {
     let targetIndex = null;
-    if (requestedSayi.toLowerCase() === 'ozel' || requestedSayi.toLowerCase() === 'özel') {
+    const slug = requestedSayi.toLowerCase();
+    if (slug === 'ozel1' || slug === 'temmuz') {
       targetIndex = 8;
+    } else if (slug === 'ozel' || slug === 'özel' || slug === 'ozel2' || slug === 'eylul') {
+      targetIndex = 9;
     } else {
       const parsed = parseInt(requestedSayi, 10);
-      if (parsed >= 1 && parsed <= 8) targetIndex = parsed;
+      if (parsed >= 1 && parsed <= 9) targetIndex = parsed;
     }
     if (targetIndex) {
       openIssue(targetIndex, true);
