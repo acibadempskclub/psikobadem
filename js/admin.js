@@ -78,6 +78,47 @@ document.addEventListener('DOMContentLoaded', async () => {
   const adminCommentsList = document.getElementById('admin-comments-list');
   const adminToast = document.getElementById('admin-toast');
 
+  // Page Preview Lightbox DOM
+  const pagePreviewModal = document.getElementById('page-preview-modal');
+  const pagePreviewTitle = document.getElementById('page-preview-title');
+  const pagePreviewImg = document.getElementById('page-preview-img');
+  const pagePreviewOpenLink = document.getElementById('page-preview-open-link');
+  const btnClosePagePreview = document.getElementById('btn-close-page-preview');
+
+  function buildPageLink(issue, pageNumber) {
+    if (!issue) return 'index.html';
+    const base = `index.html?sayi=${encodeURIComponent(issue.slug)}`;
+    return Number(pageNumber) > 0 ? `${base}&sayfa=${Number(pageNumber)}` : base;
+  }
+
+  function getCommentPageImageUrl(issue, pageNumber) {
+    if (!issue) return '';
+    const p = Number(pageNumber);
+    if (issue.issue_type === 'native' && issue.pages_path && p >= 1 && (!issue.total_pages || p <= issue.total_pages)) {
+      return `${issue.pages_path.replace(/\/+$/, '')}/${p}.webp`;
+    }
+    return issue.cover_url || '';
+  }
+
+  function openPagePreview(title, imgUrl, readerUrl) {
+    pagePreviewTitle.textContent = title;
+    pagePreviewImg.src = imgUrl;
+    pagePreviewOpenLink.href = readerUrl;
+    pagePreviewModal.style.display = 'flex';
+  }
+
+  btnClosePagePreview.addEventListener('click', () => {
+    pagePreviewModal.style.display = 'none';
+    pagePreviewImg.src = '';
+  });
+
+  pagePreviewModal.addEventListener('click', (e) => {
+    if (e.target === pagePreviewModal) {
+      pagePreviewModal.style.display = 'none';
+      pagePreviewImg.src = '';
+    }
+  });
+
   // State
   let isDemoMode = false;
   let allIssues = [];
@@ -340,14 +381,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!sortedPages.length) {
       breakdownBody.innerHTML = '<div class="empty-cell">Bu dergi için henüz sayfa bazlı yorum kaydı yok.</div>';
     } else {
-      breakdownBody.innerHTML = sortedPages.map(([pageNum, count]) => `
-        <div class="breakdown-item">
-          <div class="breakdown-page">${pageNum === 0 ? 'Dergi Geneli' : `Sayfa ${pageNum}`}</div>
-          <div class="breakdown-metrics">
-            <span>💬 ${count} Yorum</span>
+      breakdownBody.innerHTML = sortedPages.map(([pageNum, count]) => {
+        const pageUrl = buildPageLink(issue, pageNum);
+        return `
+          <div class="breakdown-item">
+            <div class="breakdown-page">${pageNum === 0 ? 'Dergi Geneli' : `Sayfa ${pageNum}`}</div>
+            <div class="breakdown-metrics">
+              <span>💬 ${count} Yorum</span>
+            </div>
+            <a href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener noreferrer" class="breakdown-link">Sayfaya Git ↗</a>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     pageBreakdownCard.style.display = 'block';
@@ -665,22 +710,47 @@ document.addEventListener('DOMContentLoaded', async () => {
     adminCommentsList.innerHTML = filtered.map((c) => {
       const issue = allIssues.find((i) => Number(i.id) === Number(c.issue_id));
       const issueName = issue ? issue.title : `Dergi #${c.issue_id}`;
-      const pageTag = Number(c.page_number) === 0 ? 'Dergi Geneli' : `Sayfa ${c.page_number}`;
+      const pageNum = Number(c.page_number);
+      const pageTag = pageNum === 0 ? 'Dergi Geneli' : `Sayfa ${pageNum}`;
+      const pageLink = buildPageLink(issue, pageNum);
+      const thumbUrl = getCommentPageImageUrl(issue, pageNum);
+      const isNativePage = Boolean(issue && issue.issue_type === 'native' && pageNum >= 1);
+      const previewLabel = `${issueName} — ${pageTag}`;
 
       return `
         <div class="mod-comment-card">
-          <div>
-            <div class="mod-comment-head">
-              <span class="mod-author">${escapeHtml(c.author_name || 'Anonim')}</span>
-              <span class="mod-tag">${escapeHtml(issueName)} · ${escapeHtml(pageTag)}</span>
-              <span class="mod-date">${escapeHtml(formatDate(c.created_at))}</span>
+          <div class="mod-comment-left">
+            ${thumbUrl ? `
+              <button type="button" class="mod-page-thumb-btn" data-preview-title="${escapeHtml(previewLabel)}" data-preview-img="${escapeHtml(thumbUrl)}" data-preview-link="${escapeHtml(pageLink)}" title="${isNativePage ? 'Yorum yapılan sayfayı büyüt' : 'Dergi kapağını büyüt'}">
+                <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(previewLabel)}" loading="lazy">
+              </button>
+            ` : ''}
+            <div>
+              <div class="mod-comment-head">
+                <span class="mod-author">${escapeHtml(c.author_name || 'Anonim')}</span>
+                <span class="mod-tag">${escapeHtml(issueName)} · ${escapeHtml(pageTag)}</span>
+                <span class="mod-date">${escapeHtml(formatDate(c.created_at))}</span>
+              </div>
+              <div class="mod-body">${escapeHtml(c.content)}</div>
             </div>
-            <div class="mod-body">${escapeHtml(c.content)}</div>
           </div>
-          <button type="button" class="btn-danger-outline btn-sm btn-del-comment" data-id="${c.id}">Sil</button>
+          <div class="mod-actions">
+            <a href="${escapeHtml(pageLink)}" target="_blank" rel="noopener noreferrer" class="btn-ghost btn-sm">Sayfaya Git ↗</a>
+            <button type="button" class="btn-danger-outline btn-sm btn-del-comment" data-id="${c.id}">Sil</button>
+          </div>
         </div>
       `;
     }).join('');
+
+    adminCommentsList.querySelectorAll('.mod-page-thumb-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openPagePreview(
+          btn.getAttribute('data-preview-title'),
+          btn.getAttribute('data-preview-img'),
+          btn.getAttribute('data-preview-link')
+        );
+      });
+    });
 
     adminCommentsList.querySelectorAll('.btn-del-comment').forEach((btn) => {
       btn.addEventListener('click', async () => {

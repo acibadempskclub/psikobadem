@@ -843,3 +843,115 @@ body {
     flex-direction: column;
   }
 }
+
+
+/* ==========================================================================
+   COMMENT PAGE THUMBNAIL & PAGE PREVIEW LIGHTBOX
+   ========================================================================== */
+.mod-comment-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.mod-page-thumb-btn {
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  overflow: hidden;
+  background: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+  width: 54px;
+  height: 76px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mod-page-thumb-btn:hover {
+  transform: scale(1.06);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.mod-page-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mod-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.breakdown-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.breakdown-link {
+  font-size: 0.74rem;
+  color: var(--accent-gold);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.breakdown-link:hover {
+  text-decoration: underline;
+}
+
+.page-preview-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(10, 3, 2, 0.88);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.page-preview-dialog {
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  max-width: 680px;
+  width: 100%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+}
+
+.page-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.15rem;
+  border-bottom: 1px solid var(--border-soft);
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.page-preview-body {
+  padding: 1rem;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.page-preview-body img {
+  max-width: 100%;
+  max-height: 74vh;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}

@@ -633,20 +633,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     `).join('');
   }
 
-  async function initEngagementForIssue(issue) {
+  async function initEngagementForIssue(issue, targetPage = null) {
     isCurrentIssueLiked = false;
     commentsFilterMode = 'page';
     tabCommentsPage.classList.add('active');
     tabCommentsAll.classList.remove('active');
 
+    const startP = targetPage && targetPage >= 1 ? targetPage : 1;
+
     if (issue.issue_type === 'native') {
-      visibleSpreadPages = [1];
-      activePageNumber = 1;
+      const total = issue.total_pages || 1;
+      const isMobile = window.innerWidth < 768;
+      if (!isMobile && startP > 1 && startP < total) {
+        const leftP = startP % 2 === 0 ? startP : startP - 1;
+        const rightP = Math.min(total, leftP + 1);
+        visibleSpreadPages = leftP === rightP ? [leftP] : [leftP, rightP];
+      } else {
+        visibleSpreadPages = [Math.min(startP, total)];
+      }
+      activePageNumber = Math.min(startP, total);
     } else {
       iframePickerMode = 'page';
-      visibleSpreadPages = [1];
-      activePageNumber = 1;
-      inputPageNum.value = 1;
+      visibleSpreadPages = [startP];
+      activePageNumber = startP;
+      inputPageNum.value = startP;
     }
 
     syncDrawerPageContext();
@@ -800,9 +810,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   // =========================================================================
   // OPEN / CLOSE ISSUE IN FLIPBOOK READER
   // =========================================================================
-  function openIssueById(issueId, immediate = false) {
+  function buildIframeUrlForPage(baseUrl, pageNum) {
+    if (!baseUrl) return 'about:blank';
+    const p = parseInt(pageNum, 10);
+    if (!p || p < 1) return baseUrl;
+    const clean = baseUrl.split('#')[0];
+    if (clean.includes('heyzine.com')) {
+      return `${clean}#page/${p}`;
+    }
+    if (clean.includes('fliphtml5.com')) {
+      return `${clean}#p=${p}`;
+    }
+    return baseUrl;
+  }
+
+  function openIssueById(issueId, immediate = false, initialPage = null) {
     const data = issuesList.find((i) => Number(i.id) === Number(issueId));
     if (!data) return;
+
+    const targetPage = initialPage && parseInt(initialPage, 10) >= 1 ? parseInt(initialPage, 10) : null;
 
     currentIssue = data;
     const targetFolder = document.querySelector(`.folder-item[data-issue-id="${data.id}"]`);
@@ -828,7 +854,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (data.original_url) {
         btnExternal.style.display = 'flex';
-        btnExternal.href = data.original_url;
+        btnExternal.href = buildIframeUrlForPage(data.original_url, targetPage);
       } else {
         btnExternal.style.display = 'none';
       }
@@ -837,12 +863,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         nativeWrap.style.display = 'none';
         iframeWrap.style.display = 'flex';
         destroyNativeFlipbook();
-        iframeElement.src = data.url;
+        iframeElement.src = buildIframeUrlForPage(data.url, targetPage);
       } else if (data.issue_type === 'native') {
         iframeWrap.style.display = 'none';
         iframeElement.src = 'about:blank';
         nativeWrap.style.display = 'flex';
-        initNativeFlipbook(data);
+        initNativeFlipbook(data, targetPage ? targetPage - 1 : 0);
       }
 
       readerModal.classList.add('active');
@@ -853,7 +879,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       // Initialize Engagement & 30s Active Read Tracker
-      initEngagementForIssue(data);
+      initEngagementForIssue(data, targetPage);
       startReadTimer(data);
     };
 
@@ -1087,6 +1113,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const urlParams = new URLSearchParams(window.location.search);
   const requestedRaw = (urlParams.get('sayi') || urlParams.get('issue') || window.location.hash.replace('#', '')).trim().toLowerCase();
+  const requestedPageRaw = urlParams.get('sayfa') || urlParams.get('page');
+  const requestedPage = requestedPageRaw ? parseInt(requestedPageRaw, 10) : null;
 
   if (requestedRaw) {
     let matched = issuesList.find((i) => String(i.slug || '').toLowerCase() === requestedRaw);
@@ -1103,7 +1131,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
     if (matched) {
-      openIssueById(matched.id, true);
+      openIssueById(matched.id, true, requestedPage);
     }
   }
 });
