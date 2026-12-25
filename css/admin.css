@@ -955,3 +955,111 @@ body {
   border-radius: 6px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
 }
+
+
+/* ==========================================================================
+   PROMINENT STATS PILLS & DETAILED ISSUE BREAKDOWN PANEL
+   ========================================================================== */
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stat-pill.reads {
+  background: rgba(212, 163, 89, 0.16);
+  border: 1px solid rgba(212, 163, 89, 0.38);
+  color: var(--accent-gold);
+}
+
+.stat-pill.likes {
+  background: rgba(235, 77, 102, 0.22);
+  border: 1px solid rgba(255, 107, 129, 0.55);
+  color: #ff99a8;
+  box-shadow: 0 0 12px rgba(235, 77, 102, 0.22);
+}
+
+.stat-pill.comments {
+  background: rgba(196, 79, 51, 0.18);
+  border: 1px solid rgba(212, 140, 95, 0.35);
+  color: var(--text-ivory);
+}
+
+.breakdown-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.breakdown-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.85rem;
+}
+
+.breakdown-stat-box {
+  background: rgba(18, 7, 4, 0.78);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.breakdown-stat-box.likes-highlight {
+  background: linear-gradient(135deg, rgba(224, 68, 92, 0.24), rgba(34, 13, 8, 0.92));
+  border-color: rgba(255, 112, 134, 0.6);
+  box-shadow: 0 6px 20px rgba(224, 68, 92, 0.16);
+}
+
+.breakdown-stat-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-cream);
+}
+
+.breakdown-stat-val {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  color: var(--text-ivory);
+}
+
+.breakdown-stat-box.likes-highlight .breakdown-stat-val {
+  color: #ffb3be;
+}
+
+.breakdown-subhead {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+  margin-bottom: 0.7rem;
+}
+
+.breakdown-comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.mod-tag.general-tag {
+  background: rgba(212, 163, 89, 0.25);
+  color: #ffe2a8;
+  border: 1px solid rgba(212, 163, 89, 0.45);
+}
+
+.breakdown-more-wrap {
+  margin-top: 0.85rem;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .breakdown-summary {
+    grid-template-columns: 1fr;
+  }
+}

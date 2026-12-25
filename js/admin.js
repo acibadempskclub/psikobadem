@@ -88,7 +88,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function buildPageLink(issue, pageNumber) {
     if (!issue) return 'index.html';
     const base = `index.html?sayi=${encodeURIComponent(issue.slug)}`;
-    return Number(pageNumber) > 0 ? `${base}&sayfa=${Number(pageNumber)}` : base;
+    return Number(pageNumber) > 0 ? `${base}&page=${Number(pageNumber)}` : base;
   }
 
   function getCommentPageImageUrl(issue, pageNumber) {
@@ -333,9 +333,9 @@ document.addEventListener('DOMContentLoaded', async () => {
               ${issue.issue_type === 'native' ? `Yerel PDF (${issue.total_pages}s)` : 'Link (İframe)'}
             </span>
           </td>
-          <td><span class="stat-num accent">${reads}</span></td>
-          <td><span class="stat-num">${likes}</span></td>
-          <td><span class="stat-num">${comments}</span></td>
+          <td><span class="stat-pill reads">👁 ${reads}</span></td>
+          <td><span class="stat-pill likes">❤️ ${likes}</span></td>
+          <td><span class="stat-pill comments">💬 ${comments}</span></td>
           <td>
             <div class="row-actions">
               <button type="button" class="btn-ghost btn-sm btn-view-breakdown" data-id="${issue.id}">Sayfa Detayı</button>
@@ -368,31 +368,105 @@ document.addEventListener('DOMContentLoaded', async () => {
     const issue = allIssues.find((i) => Number(i.id) === Number(issueId));
     if (!issue) return;
 
-    const pageMap = new Map();
-    allComments.filter((c) => Number(c.issue_id) === issueId).forEach((c) => {
-      const p = Number(c.page_number);
-      pageMap.set(p, (pageMap.get(p) || 0) + 1);
-    });
-
+    const totalIssueReads = allReads.filter((r) => Number(r.issue_id) === issueId).length;
     const totalIssueLikes = allLikes.filter((l) => Number(l.issue_id) === issueId).length;
-    breakdownTitle.textContent = `${issue.title} — Sayfa Bazlı Yorum Dağılımı (Toplam Beğeni: ${totalIssueLikes})`;
-    const sortedPages = Array.from(pageMap.entries()).sort((a, b) => a[0] - b[0]);
+    const issueComments = allComments
+      .filter((c) => Number(c.issue_id) === issueId)
+      .sort((a, b) => {
+        const pa = Number(a.page_number) || 0;
+        const pb = Number(b.page_number) || 0;
+        if (pa !== pb) return pa - pb; // 0 (Dergi Geneli) en başta, sonra sayfa sırasına göre 1, 2, 3...
+        return new Date(b.created_at) - new Date(a.created_at);
+      });
 
-    if (!sortedPages.length) {
-      breakdownBody.innerHTML = '<div class="empty-cell">Bu dergi için henüz sayfa bazlı yorum kaydı yok.</div>';
+    const visibleComments = issueComments.slice(0, 10);
+
+    breakdownTitle.textContent = `${issue.title} — Dergi Detayı`;
+
+    const summaryHtml = `
+      <div class="breakdown-summary">
+        <div class="breakdown-stat-box likes-highlight">
+          <span class="breakdown-stat-label">Toplam Beğeni Sayısı</span>
+          <strong class="breakdown-stat-val">❤️ ${totalIssueLikes}</strong>
+        </div>
+        <div class="breakdown-stat-box">
+          <span class="breakdown-stat-label">Toplam Okunma (30+ sn)</span>
+          <strong class="breakdown-stat-val">👁 ${totalIssueReads}</strong>
+        </div>
+        <div class="breakdown-stat-box">
+          <span class="breakdown-stat-label">Toplam Yorum</span>
+          <strong class="breakdown-stat-val">💬 ${issueComments.length}</strong>
+        </div>
+      </div>
+    `;
+
+    let commentsHtml = '';
+    if (!visibleComments.length) {
+      commentsHtml = '<div class="empty-cell">Bu dergiye henüz yorum yapılmamış.</div>';
     } else {
-      breakdownBody.innerHTML = sortedPages.map(([pageNum, count]) => {
-        const pageUrl = buildPageLink(issue, pageNum);
+      const itemsHtml = visibleComments.map((c) => {
+        const pageNum = Number(c.page_number) || 0;
+        const pageTag = pageNum === 0 ? 'Dergi Geneli' : `Sayfa ${pageNum}`;
+        const pageLink = buildPageLink(issue, pageNum);
+        const thumbUrl = getCommentPageImageUrl(issue, pageNum);
+        const previewLabel = `${issue.title} — ${pageTag}`;
+
         return `
-          <div class="breakdown-item">
-            <div class="breakdown-page">${pageNum === 0 ? 'Dergi Geneli' : `Sayfa ${pageNum}`}</div>
-            <div class="breakdown-metrics">
-              <span>💬 ${count} Yorum</span>
+          <div class="mod-comment-card">
+            <div class="mod-comment-left">
+              ${thumbUrl ? `
+                <button type="button" class="mod-page-thumb-btn" data-preview-title="${escapeHtml(previewLabel)}" data-preview-img="${escapeHtml(thumbUrl)}" data-preview-link="${escapeHtml(pageLink)}" title="Sayfayı büyüt">
+                  <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(previewLabel)}" loading="lazy">
+                </button>
+              ` : ''}
+              <div>
+                <div class="mod-comment-head">
+                  <span class="mod-tag ${pageNum === 0 ? 'general-tag' : ''}">${escapeHtml(pageTag)}</span>
+                  <span class="mod-author">${escapeHtml(c.author_name || 'Anonim')}</span>
+                  <span class="mod-date">${escapeHtml(formatDate(c.created_at))}</span>
+                </div>
+                <div class="mod-body">${escapeHtml(c.content)}</div>
+              </div>
             </div>
-            <a href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener noreferrer" class="breakdown-link">Sayfaya Git ↗</a>
+            <div class="mod-actions">
+              <a href="${escapeHtml(pageLink)}" target="_blank" rel="noopener noreferrer" class="btn-ghost btn-sm">Sayfaya Git ↗</a>
+            </div>
           </div>
         `;
       }).join('');
+
+      const moreBtnHtml = issueComments.length > 10
+        ? `<div class="breakdown-more-wrap"><button type="button" id="btn-see-all-issue-comments" class="btn-secondary btn-sm">Tüm ${issueComments.length} yorumu Moderasyon sekmesinde gör →</button></div>`
+        : '';
+
+      commentsHtml = `
+        <div class="breakdown-comments-section">
+          <h3 class="breakdown-subhead">Yorumlar (${visibleComments.length} / ${issueComments.length} · Dergi Geneli ve Sayfa Sırasına Göre)</h3>
+          <div class="breakdown-comments-list">${itemsHtml}</div>
+          ${moreBtnHtml}
+        </div>
+      `;
+    }
+
+    breakdownBody.innerHTML = summaryHtml + commentsHtml;
+
+    breakdownBody.querySelectorAll('.mod-page-thumb-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openPagePreview(
+          btn.getAttribute('data-preview-title'),
+          btn.getAttribute('data-preview-img'),
+          btn.getAttribute('data-preview-link')
+        );
+      });
+    });
+
+    const seeAllBtn = document.getElementById('btn-see-all-issue-comments');
+    if (seeAllBtn) {
+      seeAllBtn.addEventListener('click', () => {
+        filterCommentIssue.value = String(issue.id);
+        renderModerationComments();
+        document.querySelector('.admin-tab[data-tab="comments"]').click();
+      });
     }
 
     pageBreakdownCard.style.display = 'block';
