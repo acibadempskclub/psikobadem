@@ -328,30 +328,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!issue) return;
 
     const pageMap = new Map();
-    const ensurePage = (p) => {
-      if (!pageMap.has(p)) pageMap.set(p, { likes: 0, comments: 0 });
-      return pageMap.get(p);
-    };
-
-    allLikes.filter((l) => Number(l.issue_id) === issueId).forEach((l) => {
-      ensurePage(Number(l.page_number)).likes += 1;
-    });
     allComments.filter((c) => Number(c.issue_id) === issueId).forEach((c) => {
-      ensurePage(Number(c.page_number)).comments += 1;
+      const p = Number(c.page_number);
+      pageMap.set(p, (pageMap.get(p) || 0) + 1);
     });
 
-    breakdownTitle.textContent = `${issue.title} — Sayfa Bazlı Beğeni & Yorum`;
+    const totalIssueLikes = allLikes.filter((l) => Number(l.issue_id) === issueId).length;
+    breakdownTitle.textContent = `${issue.title} — Sayfa Bazlı Yorum Dağılımı (Toplam Beğeni: ${totalIssueLikes})`;
     const sortedPages = Array.from(pageMap.entries()).sort((a, b) => a[0] - b[0]);
 
     if (!sortedPages.length) {
-      breakdownBody.innerHTML = '<div class="empty-cell">Bu dergi için henüz sayfa bazlı beğeni veya yorum kaydı yok.</div>';
+      breakdownBody.innerHTML = '<div class="empty-cell">Bu dergi için henüz sayfa bazlı yorum kaydı yok.</div>';
     } else {
-      breakdownBody.innerHTML = sortedPages.map(([pageNum, m]) => `
+      breakdownBody.innerHTML = sortedPages.map(([pageNum, count]) => `
         <div class="breakdown-item">
           <div class="breakdown-page">${pageNum === 0 ? 'Dergi Geneli' : `Sayfa ${pageNum}`}</div>
           <div class="breakdown-metrics">
-            <span>❤️ ${m.likes} Beğeni</span>
-            <span>💬 ${m.comments} Yorum</span>
+            <span>💬 ${count} Yorum</span>
           </div>
         </div>
       `).join('');

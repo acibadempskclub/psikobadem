@@ -187,15 +187,18 @@ window.PsikobademDB = (() => {
   // ---------------------------------------------------------------------------
   // PER-PAGE COMMENTS (Public read & instant post; Admin can moderate/delete)
   // ---------------------------------------------------------------------------
-  async function fetchComments(issueId, pageNumber = null) {
+  async function fetchComments(issueId, pageFilter = null) {
     const client = getClient();
 
     if (!client) {
       const map = getLocalMap('psikobadem_local_comments');
       const all = Array.isArray(map[issueId]) ? map[issueId] : [];
-      return pageNumber === null
-        ? all
-        : all.filter(c => Number(c.page_number) === Number(pageNumber));
+      if (pageFilter === null) return all;
+      if (Array.isArray(pageFilter)) {
+        const set = new Set(pageFilter.map(Number));
+        return all.filter(c => set.has(Number(c.page_number)));
+      }
+      return all.filter(c => Number(c.page_number) === Number(pageFilter));
     }
 
     let query = client
@@ -205,8 +208,10 @@ window.PsikobademDB = (() => {
       .order('created_at', { ascending: false })
       .limit(100);
 
-    if (pageNumber !== null) {
-      query = query.eq('page_number', Number(pageNumber));
+    if (Array.isArray(pageFilter)) {
+      query = query.in('page_number', pageFilter.map(Number));
+    } else if (pageFilter !== null) {
+      query = query.eq('page_number', Number(pageFilter));
     }
 
     const { data, error } = await query;

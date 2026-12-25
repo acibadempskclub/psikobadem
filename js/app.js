@@ -215,6 +215,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const tabCommentsAll = document.getElementById('tab-comments-all');
   const commentsList = document.getElementById('comments-list');
   const commentForm = document.getElementById('comment-form');
+  const nativeSpreadPicker = document.getElementById('native-spread-picker');
+  const btnSpreadLeft = document.getElementById('btn-spread-left');
+  const btnSpreadRight = document.getElementById('btn-spread-right');
   const commentAuthorInput = document.getElementById('comment-author');
   const commentContentInput = document.getElementById('comment-content');
   const commentCharCount = document.getElementById('comment-char-count');
@@ -231,10 +234,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   let issueSwitcherPills = [];
 
   // Engagement state
-  let activePageNumber = 1;       // 0 = Dergi Geneli, >= 1 = Sayfa No
-  let iframePickerMode = 'page';  // 'general' | 'page'
+  let visibleSpreadPages = [1];    // Native: [1] or [left, right]; Iframe: [activePageNumber]
+  let activePageNumber = 1;        // Target page for submitting a comment (0 = Dergi Geneli, >= 1 = Sayfa No)
+  let iframePickerMode = 'page';   // 'general' | 'page'
   let commentsFilterMode = 'page'; // 'page' | 'all'
-  let myLikedPages = new Set();
+  let isCurrentIssueLiked = false; // Issue-wide like state (page_number = 0 for all issues)
   let toastTimeout = null;
 
   // 30-second active reading tracker state
@@ -526,43 +530,68 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // =========================================================================
-  // ENGAGEMENT DRAWER (PER-PAGE LIKES & COMMENTS)
+  // ENGAGEMENT DRAWER (ISSUE-WIDE LIKES & PAGE-BASED COMMENTS)
   // =========================================================================
   function getPageDisplayLabel(pageNum) {
     return pageNum === 0 ? 'Dergi Geneli' : `Sayfa ${pageNum}`;
   }
 
-  function updateLikeButtonsUI() {
-    const isLiked = myLikedPages.has(activePageNumber);
-    btnLikePage.classList.toggle('liked', isLiked);
-    btnLikePage.title = isLiked
-      ? `${getPageDisplayLabel(activePageNumber)} — Beğenildi`
-      : `${getPageDisplayLabel(activePageNumber)} — Beğen`;
+  function getVisibleSpreadLabel() {
+    if (!currentIssue) return 'Dergi Geneli';
+    if (currentIssue.issue_type === 'native') {
+      if (visibleSpreadPages.length === 2) {
+        return `Sayfa ${visibleSpreadPages[0]}–${visibleSpreadPages[1]}`;
+      }
+      return `Sayfa ${visibleSpreadPages[0] || 1}`;
+    }
+    return getPageDisplayLabel(activePageNumber);
+  }
 
-    btnDrawerLike.classList.toggle('liked', isLiked);
-    drawerLikeText.textContent = isLiked
-      ? `${getPageDisplayLabel(activePageNumber)} Beğenildi`
-      : `${getPageDisplayLabel(activePageNumber)} — Beğen`;
+  function updateLikeButtonsUI() {
+    btnLikePage.classList.toggle('liked', isCurrentIssueLiked);
+    btnLikePage.title = isCurrentIssueLiked ? 'Dergiyi Beğendiniz' : 'Bu Dergiyi Beğen';
+
+    btnDrawerLike.classList.toggle('liked', isCurrentIssueLiked);
+    drawerLikeText.textContent = isCurrentIssueLiked ? 'Dergiyi Beğendiniz' : 'Bu Dergiyi Beğen';
   }
 
   function syncDrawerPageContext() {
     if (!currentIssue) return;
     const isNative = currentIssue.issue_type === 'native';
+    const spreadLabel = getVisibleSpreadLabel();
 
     drawerPagePicker.classList.toggle('auto-mode', isNative);
     drawerPageLabel.textContent = isNative
-      ? `${getPageDisplayLabel(activePageNumber)} (Otomatik)`
-      : getPageDisplayLabel(activePageNumber);
+      ? `${spreadLabel} (Otomatik)`
+      : `Yorum Konumu: ${spreadLabel}`;
 
     btnModeGeneral.classList.toggle('active', iframePickerMode === 'general');
     btnModePage.classList.toggle('active', iframePickerMode === 'page');
     pageStepperWrap.style.display = iframePickerMode === 'page' ? 'flex' : 'none';
 
-    if (activePageNumber >= 1) {
+    if (!isNative && activePageNumber >= 1) {
       inputPageNum.value = activePageNumber;
     }
 
-    tabCommentsPage.textContent = activePageNumber === 0 ? 'Dergi Geneli' : `Sayfa ${activePageNumber}`;
+    // Native 2-page spread selector above comment composer
+    if (isNative && visibleSpreadPages.length === 2) {
+      const [leftP, rightP] = visibleSpreadPages;
+      if (!visibleSpreadPages.includes(activePageNumber)) {
+        activePageNumber = leftP;
+      }
+      nativeSpreadPicker.style.display = 'flex';
+      btnSpreadLeft.textContent = `Sayfa ${leftP} (Sol)`;
+      btnSpreadRight.textContent = `Sayfa ${rightP} (Sağ)`;
+      btnSpreadLeft.classList.toggle('active', activePageNumber === leftP);
+      btnSpreadRight.classList.toggle('active', activePageNumber === rightP);
+    } else {
+      nativeSpreadPicker.style.display = 'none';
+      if (isNative) {
+        activePageNumber = visibleSpreadPages[0] || 1;
+      }
+    }
+
+    tabCommentsPage.textContent = spreadLabel;
     updateLikeButtonsUI();
   }
 
@@ -570,14 +599,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!currentIssue) return;
     commentsList.innerHTML = '<div class="comments-empty">Yorumlar yükleniyor...</div>';
 
-    const pageFilter = commentsFilterMode === 'page' ? activePageNumber : null;
+    let pageFilter = null;
+    if (commentsFilterMode === 'page') {
+      pageFilter = currentIssue.issue_type === 'native'
+        ? visibleSpreadPages
+        : activePageNumber;
+    }
+
     const comments = await DB.fetchComments(currentIssue.id, pageFilter);
 
     if (!comments || comments.length === 0) {
       commentsList.innerHTML = `
         <div class="comments-empty">
           ${commentsFilterMode === 'page'
-            ? `${escapeHtml(getPageDisplayLabel(activePageNumber))} için henüz yorum yok. İlk yorumu siz bırakın!`
+            ? `${escapeHtml(getVisibleSpreadLabel())} için henüz yorum yok. İlk yorumu siz bırakın!`
             : 'Bu dergi için henüz yorum yapılmamış. İlk yorumu siz bırakın!'}
         </div>
       `;
@@ -599,21 +634,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function initEngagementForIssue(issue) {
-    myLikedPages = new Set();
+    isCurrentIssueLiked = false;
     commentsFilterMode = 'page';
     tabCommentsPage.classList.add('active');
     tabCommentsAll.classList.remove('active');
 
     if (issue.issue_type === 'native') {
+      visibleSpreadPages = [1];
       activePageNumber = 1;
     } else {
       iframePickerMode = 'page';
+      visibleSpreadPages = [1];
       activePageNumber = 1;
       inputPageNum.value = 1;
     }
 
     syncDrawerPageContext();
-    myLikedPages = await DB.getMyLikes(issue.id);
+    const likedSet = await DB.getMyLikes(issue.id);
+    isCurrentIssueLiked = likedSet.has(0);
     updateLikeButtonsUI();
 
     if (engagementDrawer.classList.contains('open')) {
@@ -624,14 +662,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function handleLikeToggle() {
     if (!currentIssue) return;
     try {
-      const { liked } = await DB.togglePageLike(currentIssue.id, activePageNumber);
-      if (liked) {
-        myLikedPages.add(activePageNumber);
-        showToast(`${getPageDisplayLabel(activePageNumber)} beğenildi ❤️`);
-      } else {
-        myLikedPages.delete(activePageNumber);
-        showToast('Beğeni kaldırıldı');
-      }
+      // Issue-wide like (page_number = 0) across ALL issues
+      const { liked } = await DB.togglePageLike(currentIssue.id, 0);
+      isCurrentIssueLiked = liked;
+      showToast(liked ? 'Dergi beğenildi ❤️' : 'Beğeni kaldırıldı');
       updateLikeButtonsUI();
     } catch (err) {
       console.error('Like error:', err);
@@ -663,6 +697,23 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   btnCloseDrawer.addEventListener('click', closeEngagementDrawer);
+
+  // Native 2-page spread selector (Left vs Right page for new comment)
+  btnSpreadLeft.addEventListener('click', () => {
+    if (visibleSpreadPages.length >= 1) {
+      activePageNumber = visibleSpreadPages[0];
+      btnSpreadLeft.classList.add('active');
+      btnSpreadRight.classList.remove('active');
+    }
+  });
+
+  btnSpreadRight.addEventListener('click', () => {
+    if (visibleSpreadPages.length === 2) {
+      activePageNumber = visibleSpreadPages[1];
+      btnSpreadRight.classList.add('active');
+      btnSpreadLeft.classList.remove('active');
+    }
+  });
 
   // Manual page picker controls (for iframe issues)
   btnModeGeneral.addEventListener('click', () => {
@@ -921,20 +972,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     const total = pageFlipInstance.getPageCount();
     const isMobile = window.innerWidth < 768;
 
+    let newSpread;
     if (!isMobile && current > 1 && current < total) {
       const leftPage = current % 2 === 0 ? current : current - 1;
       const rightPage = Math.min(total, leftPage + 1);
       pageCounter.textContent = `Sayfa ${leftPage}-${rightPage} / ${total}`;
+      newSpread = leftPage === rightPage ? [leftPage] : [leftPage, rightPage];
     } else {
       pageCounter.textContent = `Sayfa ${current} / ${total}`;
+      newSpread = [current];
     }
 
-    // Automatically sync active page number for likes & comments on native flipbooks
-    if (currentIssue && currentIssue.issue_type === 'native' && activePageNumber !== current) {
-      activePageNumber = current;
-      syncDrawerPageContext();
-      if (engagementDrawer.classList.contains('open') && commentsFilterMode === 'page') {
-        refreshComments();
+    // Automatically sync visible spread pages for comments on native flipbooks
+    if (currentIssue && currentIssue.issue_type === 'native') {
+      const changed = newSpread.join(',') !== visibleSpreadPages.join(',');
+      if (changed) {
+        visibleSpreadPages = newSpread;
+        activePageNumber = newSpread[0];
+        syncDrawerPageContext();
+        if (engagementDrawer.classList.contains('open') && commentsFilterMode === 'page') {
+          refreshComments();
+        }
       }
     }
   }
