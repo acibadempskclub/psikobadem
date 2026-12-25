@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yönetim Paneli | Psikobadem Dergisi</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="admin-bg" aria-hidden="true"></div>
+
+  <!-- =========================================================================
+       LOGIN / SETUP GATE
+       ========================================================================= -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="assets/logo.png" alt="Psikobadem Logo" width="56" height="56">
+        <div>
+          <span class="auth-sub">Acıbadem Üniversitesi Psikoloji Kulübü</span>
+          <h1>Psikobadem Yönetim</h1>
+        </div>
+      </div>
+
+      <!-- Setup Notice (Visible only when Supabase URL/Key are empty in js/config.js) -->
+      <div id="setup-notice" class="setup-notice" style="display: none;">
+        <h3>Supabase Bağlantısı Bekleniyor</h3>
+        <p>Gerçek veritabanı, admin girişi ve istatistikler için <code>js/config.js</code> dosyasına Supabase <strong>Project URL</strong> ve <strong>Anon Key</strong> bilgilerinizi eklemeniz gerekiyor.</p>
+        <ol>
+          <li><a href="https://supabase.com" target="_blank" rel="noopener noreferrer">supabase.com</a> üzerinden ücretsiz proje açın.</li>
+          <li><strong>SQL Editor</strong> bölümünde <code>supabase/schema.sql</code> dosyasını çalıştırın.</li>
+          <li><strong>Authentication → Users</strong> kısmından admin e-posta/şifrenizi ekleyin.</li>
+        </ol>
+        <button type="button" id="btn-demo-preview" class="btn-secondary full-width">Yerel Önizleme Moduyla Paneli İncele</button>
+      </div>
+
+      <!-- Supabase Email/Password Login Form -->
+      <form id="login-form" class="login-form">
+        <div class="form-group">
+          <label for="login-email">Yönetici E-posta</label>
+          <input type="email" id="login-email" placeholder="acibadempskclub@gmail.com" required autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label for="login-password">Şifre</label>
+          <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+        <div id="login-error" class="form-error" role="alert"></div>
+        <button type="submit" id="btn-login" class="btn-primary full-width">Giriş Yap</button>
+      </form>
+
+      <div class="auth-footer">
+        <a href="index.html" class="back-site-link">← Dergi Arşivine Dön</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       AUTHENTICATED ADMIN SHELL
+       ========================================================================= -->
+  <div id="admin-shell" class="admin-shell" style="display: none;">
+    <header class="admin-topbar">
+      <div class="topbar-left">
+        <img src="assets/logo.png" alt="Logo" width="38" height="38">
+        <div>
+          <span class="topbar-title">Psikobadem Yönetim Paneli</span>
+          <span id="admin-mode-badge" class="mode-badge">Supabase Canlı</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <a href="index.html" target="_blank" class="btn-ghost">Siteyi Aç ↗</a>
+        <button type="button" id="btn-refresh-all" class="btn-ghost" title="Verileri Yenile">↻ Yenile</button>
+        <button type="button" id="btn-logout" class="btn-danger-outline">Çıkış</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="admin-tabs" role="tablist">
+      <button type="button" class="admin-tab active" data-tab="stats" role="tab">📊 İstatistikler</button>
+      <button type="button" class="admin-tab" data-tab="issues" role="tab">📚 Dergi Yönetimi</button>
+      <button type="button" class="admin-tab" data-tab="comments" role="tab">💬 Yorum Moderasyonu</button>
+    </nav>
+
+    <main class="admin-content">
+
+      <!-- =====================================================================
+           TAB 1: ANALYTICS & STATS (READS 30s+, LIKES, COMMENTS)
+           ===================================================================== -->
+      <section id="panel-stats" class="admin-panel active">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Yayındaki Dergi</span>
+            <strong id="kpi-issues" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi-card highlight">
+            <span class="kpi-label">Toplam Okunma (30+ sn)</span>
+            <strong id="kpi-reads" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Toplam Beğeni</span>
+            <strong id="kpi-likes" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Toplam Yorum</span>
+            <strong id="kpi-comments" class="kpi-value">0</strong>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-head">
+            <h2>Dergi Bazlı Okunma, Beğeni ve Yorum İstatistikleri</h2>
+            <span class="card-hint">Bir derginin "Sayfa Detayı" butonuna basarak sayfa bazlı beğeni ve yorum dağılımını görebilirsiniz.</span>
+          </div>
+          <div class="table-wrap">
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th>Dergi</th>
+                  <th>Tip</th>
+                  <th>Okunma (30+ sn)</th>
+                  <th>Beğeni</th>
+                  <th>Yorum</th>
+                  <th>İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="stats-table-body">
+                <tr><td colspan="6" class="empty-cell">Yükleniyor...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Per-Page Breakdown Modal/Box -->
+        <div id="page-breakdown-card" class="panel-card" style="display: none;">
+          <div class="card-head">
+            <h2 id="breakdown-title">Sayfa Bazlı Detay</h2>
+            <button type="button" id="btn-close-breakdown" class="btn-ghost">Kapat ✕</button>
+          </div>
+          <div id="breakdown-body" class="breakdown-grid"></div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           TAB 2: ISSUE MANAGEMENT (HYBRID: PDF UPLOAD OR LINK)
+           ===================================================================== -->
+      <section id="panel-issues" class="admin-panel">
+        <div class="issues-layout">
+          <!-- Add / Edit Form -->
+          <div class="panel-card">
+            <div class="card-head">
+              <h2 id="issue-form-title">Yeni Dergi Ekle</h2>
+              <button type="button" id="btn-reset-issue-form" class="btn-ghost" style="display: none;">+ Yeni Ekle</button>
+            </div>
+
+            <form id="issue-form" class="admin-form">
+              <input type="hidden" id="edit-issue-id">
+
+              <!-- Hybrid Mode Switcher -->
+              <div class="type-selector">
+                <button type="button" class="type-btn active" data-type="iframe">🔗 Heyzine / FlipHTML5 Linki</button>
+                <button type="button" class="type-btn" data-type="native">📄 PDF Yükle (Yerel Flipbook)</button>
+              </div>
+              <input type="hidden" id="field-issue-type" value="iframe">
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="field-number-label">Klasör Sekme Etiketi *</label>
+                  <input type="text" id="field-number-label" placeholder="örn: 9. veya ÖZEL • MART" required>
+                </div>
+                <div class="form-group">
+                  <label for="field-slug">Paylaşım Linki Kodu (Slug) *</label>
+                  <input type="text" id="field-slug" placeholder="örn: 9 veya ozel-mart" required>
+                  <small class="field-hint">Doğrudan link: <code>?sayi=<span id="slug-preview">9</span></code></small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="field-title">Dergi Başlığı *</label>
+                  <input type="text" id="field-title" placeholder="örn: 9. Sayı" required>
+                </div>
+                <div class="form-group">
+                  <label for="field-badge-text">Kapak Kartı Rozeti *</label>
+                  <input type="text" id="field-badge-text" placeholder="örn: 9. SAYI" required>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="field-theme">Tema / Alt Başlık</label>
+                <input type="text" id="field-theme" placeholder="örn: Dijital Çağda İnsan (Ocak 2027)">
+              </div>
+
+              <!-- Link Fields (iframe mode) -->
+              <div id="iframe-fields">
+                <div class="form-group">
+                  <label for="field-url">Heyzine / FlipHTML5 Flipbook Linki *</label>
+                  <input type="url" id="field-url" placeholder="https://heyzine.com/flip-book/...">
+                </div>
+
+                <div class="form-group">
+                  <label for="field-cover-file">Kapak Görseli Yükle (JPG / PNG / WebP)</label>
+                  <input type="file" id="field-cover-file" accept="image/*">
+                  <small class="field-hint">veya doğrudan görsel adresi yapıştırın:</small>
+                  <input type="text" id="field-cover-url" placeholder="https://... veya assets/covers/...">
+                </div>
+              </div>
+
+              <!-- PDF Upload Fields (native mode) -->
+              <div id="native-fields" style="display: none;">
+                <div class="pdf-drop-box">
+                  <label for="field-pdf-file" class="pdf-drop-label">
+                    <strong>📄 Dergi PDF Dosyasını Seçin</strong>
+                    <span>Sayfalar tarayıcıda otomatik olarak yüksek kaliteli WebP formatına çevrilip Supabase'e yüklenir, 1. sayfa kapak olur ve otomatik sayfa bazlı beğeni/yorum aktifleşir.</span>
+                  </label>
+                  <input type="file" id="field-pdf-file" accept="application/pdf">
+                  <div id="pdf-progress-wrap" class="pdf-progress-wrap" style="display: none;">
+                    <div class="progress-bar-track"><div id="pdf-progress-bar" class="progress-bar-fill"></div></div>
+                    <span id="pdf-progress-text" class="progress-text">Hazırlanıyor...</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="field-sort-order">Klasör Sırası (Büyük olan öne gelir)</label>
+                  <input type="number" id="field-sort-order" min="1" value="11">
+                </div>
+                <div class="form-group checkbox-group">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="field-is-special">
+                    <span>Geniş sekme (Özel Sayı stili)</span>
+                  </label>
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="field-is-active" checked>
+                    <span>Sitede Yayında Olsun</span>
+                  </label>
+                </div>
+              </div>
+
+              <div id="issue-form-msg" class="form-status-msg"></div>
+              <button type="submit" id="btn-save-issue" class="btn-primary full-width">Dergiyi Kaydet ve Yayınla</button>
+            </form>
+          </div>
+
+          <!-- Existing Issues List -->
+          <div class="panel-card">
+            <div class="card-head">
+              <h2>Mevcut Dergiler</h2>
+              <span class="card-hint">Sıralamayı değiştirebilir, düzenleyebilir veya gizleyebilirsiniz.</span>
+            </div>
+            <div id="issues-manage-list" class="issues-manage-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           TAB 3: COMMENT MODERATION
+           ===================================================================== -->
+      <section id="panel-comments" class="admin-panel">
+        <div class="panel-card">
+          <div class="card-head moderation-head">
+            <h2>Yorum Moderasyonu</h2>
+            <div class="moderation-filters">
+              <select id="filter-comment-issue" class="admin-select">
+                <option value="all">Tüm Dergiler</option>
+              </select>
+              <input type="search" id="filter-comment-search" class="admin-search" placeholder="Yorum veya isim ara...">
+            </div>
+          </div>
+          <div id="admin-comments-list" class="admin-comments-list">
+            <div class="empty-cell">Yükleniyor...</div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="admin-toast" class="admin-toast" role="status"></div>
+
+  <!-- Supabase JS SDK (v2) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- PDF.js (In-browser PDF to WebP converter for Native Flipbooks) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Config & Admin App -->
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

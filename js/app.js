@@ -1,123 +1,21 @@
 /**
  * PSIKOBADEM DERGISI - ACIBADEM UNIVERSITESI PSIKOLOJI KULUBU
- * Interactive Dossier & Flipbook Reader Application Logic
+ * Dynamic Interactive Dossier, Hybrid Flipbook Reader,
+ * 30s Active Read Tracker & Per-Page Engagement Logic
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  // =========================================================================
-  // DATA REGISTRY FOR ALL 7 ISSUES
-  // =========================================================================
-  const issuesData = {
-    1: {
-      number: '1.',
-      badgeText: '1. SAYI',
-      title: '1. Sayı',
-      theme: 'Tema: Pozitif Psikoloji',
-      fullTitle: 'Psikobadem Dergisi — Sayı 1: Pozitif Psikoloji',
-      type: 'iframe',
-      url: 'https://online.fliphtml5.com/indxoa/kpma/#p=1',
-      originalUrl: 'https://online.fliphtml5.com/indxoa/kpma/#p=1',
-      cover: 'assets/covers/cover_1.jpg'
-    },
-    2: {
-      number: '2.',
-      badgeText: '2. SAYI',
-      title: '2. Sayı',
-      theme: 'Tema: Bağlanma ve İlişkiler',
-      fullTitle: 'Psikobadem Dergisi — Sayı 2: Bağlanma ve İlişkiler',
-      type: 'iframe',
-      url: 'https://heyzine.com/flip-book/665e799a69.html',
-      originalUrl: 'https://heyzine.com/flip-book/665e799a69.html',
-      cover: 'assets/covers/cover_2.jpg'
-    },
-    3: {
-      number: '3.',
-      badgeText: '3. SAYI',
-      title: '3. Sayı',
-      theme: 'Tema: Yas Psikolojisi (Yas, Kayıp ve Anlam)',
-      fullTitle: 'Psikobadem Dergisi — Sayı 3: Yas Psikolojisi',
-      type: 'iframe',
-      url: 'https://heyzine.com/flip-book/6c6dc8b0c6.html',
-      originalUrl: 'https://heyzine.com/flip-book/6c6dc8b0c6.html',
-      cover: 'assets/covers/cover_3.jpg'
-    },
-    4: {
-      number: '4.',
-      badgeText: '4. SAYI',
-      title: '4. Sayı',
-      theme: 'Tema: Yeni Yıl ve OKB (Psikolojik Farkındalık)',
-      fullTitle: 'Psikobadem Dergisi — Sayı 4: Yeni Yıl ve OKB',
-      type: 'iframe',
-      url: 'https://heyzine.com/flip-book/f3134ee752.html',
-      originalUrl: 'https://heyzine.com/flip-book/f3134ee752.html',
-      cover: 'assets/covers/cover_4.jpg'
-    },
-    5: {
-      number: '5.',
-      badgeText: '5. SAYI',
-      title: '5. Sayı',
-      theme: 'Bahar Edisyonu (34 Sayfa Vektörel)',
-      fullTitle: 'Psikobadem Dergisi — Sayı 5: Bahar Edisyonu',
-      type: 'native',
-      totalPages: 34,
-      pagesPath: 'assets/s5_pages',
-      originalUrl: '',
-      cover: 'assets/covers/cover_5.webp'
-    },
-    6: {
-      number: '6.',
-      badgeText: '6. SAYI',
-      title: '6. Sayı',
-      theme: 'Değişen Dünyada Psikoloji (Mayıs 2026)',
-      fullTitle: 'Psikobadem Dergisi — Sayı 6',
-      type: 'iframe',
-      url: 'https://heyzine.com/flip-book/8ed8e88479.html#page/1',
-      originalUrl: 'https://heyzine.com/flip-book/8ed8e88479.html#page/1',
-      cover: 'assets/covers/cover_6.jpg'
-    },
-    7: {
-      number: '7.',
-      badgeText: '7. SAYI',
-      title: '7. Sayı',
-      theme: 'Öğrenme ve Adaptasyon (Kasım 2026)',
-      fullTitle: 'Psikobadem Dergisi — Sayı 7: Öğrenme ve Adaptasyon',
-      type: 'iframe',
-      url: 'https://heyzine.com/flip-book/a1f094fff0.html#page/1',
-      originalUrl: 'https://heyzine.com/flip-book/a1f094fff0.html#page/1',
-      cover: 'assets/covers/cover_sayi7.jpg'
-    },
-    8: {
-      number: 'ÖZEL • TEMMUZ',
-      badgeText: 'ÖZEL • TEMMUZ',
-      title: 'Özel Sayı (Temmuz 2026)',
-      theme: 'Psikolojinin Tarihi ve Geleceği (31 Sayfa)',
-      fullTitle: 'Psikobadem Dergisi — Özel Sayı: Psikolojinin Tarihi ve Geleceği',
-      type: 'native',
-      totalPages: 31,
-      pagesPath: 'assets/ozel1_pages',
-      originalUrl: '',
-      cover: 'assets/covers/cover_ozel1.webp'
-    },
-    9: {
-      number: 'ÖZEL',
-      badgeText: 'ÖZEL SAYI',
-      title: 'Özel Sayı (Eylül 2026)',
-      theme: 'Psikobadem Özel Edisyonu',
-      fullTitle: 'Psikobadem Dergisi — Özel Sayı',
-      type: 'iframe',
-      url: 'https://heyzine.com/flip-book/551d7bd7ed.html',
-      originalUrl: 'https://heyzine.com/flip-book/551d7bd7ed.html',
-      cover: 'assets/covers/cover_7.jpg'
-    }
-  };
+document.addEventListener('DOMContentLoaded', async () => {
+  const CONFIG = window.PSIKOBADEM_CONFIG || {};
+  const DB = window.PsikobademDB;
+  const READ_THRESHOLD_SEC = CONFIG.READ_THRESHOLD_SECONDS || 30;
 
   // =========================================================================
-  // AUDIO SYNTHESIZER (Web Audio API - Paper & Ambient Atmosphere)
+  // AUDIO SYNTHESIZER (Web Audio API - Paper & Calming Ambient Atmosphere)
   // =========================================================================
   let audioCtx = null;
-  let ambientSource = null;
   let isAmbientPlaying = false;
   let soundEnabled = true;
+  let ambientNodes = [];
 
   function initAudioContext() {
     if (!audioCtx) {
@@ -129,7 +27,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Realistic Paper Slide / Rustle Sound
   function playPaperRustle() {
     if (!soundEnabled) return;
     try {
@@ -158,12 +55,9 @@ document.addEventListener('DOMContentLoaded', () => {
       filter.connect(gain);
       gain.connect(audioCtx.destination);
       noise.start();
-    } catch (e) {
-      // Audio not permitted yet or unsupported
-    }
+    } catch (e) {}
   }
 
-  // Page Turn Sound
   function playPageTurn() {
     if (!soundEnabled) return;
     try {
@@ -194,9 +88,6 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
   }
 
-  // Serene, Warm & Calming Ambient Music Soundscape (Meditative Warm Pad)
-  let ambientNodes = [];
-
   function stopAmbientSound() {
     if (ambientNodes.length > 0) {
       ambientNodes.forEach(node => {
@@ -218,17 +109,15 @@ document.addEventListener('DOMContentLoaded', () => {
     initAudioContext();
     stopAmbientSound();
 
-    // Master Output with gentle fade-in and warm low-pass filter
     const masterGain = audioCtx.createGain();
     masterGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
-    masterGain.gain.linearRampToValueAtTime(0.075, audioCtx.currentTime + 2.2); // Peaceful, unobtrusive soft volume
+    masterGain.gain.linearRampToValueAtTime(0.075, audioCtx.currentTime + 2.2);
 
     const masterFilter = audioCtx.createBiquadFilter();
     masterFilter.type = 'lowpass';
-    masterFilter.frequency.setValueAtTime(320, audioCtx.currentTime); // Warm mellow cutoff, zero harshness
+    masterFilter.frequency.setValueAtTime(320, audioCtx.currentTime);
     masterFilter.Q.setValueAtTime(1.1, audioCtx.currentTime);
 
-    // Ultra-slow breathing LFO for subtle warmth movement (14-second cycle)
     const filterLfo = audioCtx.createOscillator();
     const filterLfoGain = audioCtx.createGain();
     filterLfo.frequency.setValueAtTime(0.07, audioCtx.currentTime);
@@ -239,23 +128,17 @@ document.addEventListener('DOMContentLoaded', () => {
     masterFilter.connect(masterGain);
     masterGain.connect(audioCtx.destination);
 
-    // Meditative, peaceful ambient chord voicing: C3, G3, B3, E4, G4 (Warm Cmaj9 / Am7 blend)
     const chordFrequencies = [130.81, 196.00, 246.94, 329.63, 392.00];
-
     chordFrequencies.forEach((freq, idx) => {
       const osc = audioCtx.createOscillator();
-      // Alternating pure sine and warm triangle waveforms for soft acoustic warmth
       osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
       osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-
-      // Subtle natural detuning for rich, tranquil spatial presence
       osc.detune.setValueAtTime((idx - 2) * 3.5, audioCtx.currentTime);
 
       const voiceGain = audioCtx.createGain();
       const baseVol = idx === 0 ? 0.38 : (idx === 1 ? 0.28 : 0.18);
       voiceGain.gain.setValueAtTime(baseVol, audioCtx.currentTime);
 
-      // Gentle tremolo modulation for organic breathing movement
       const tremolo = audioCtx.createOscillator();
       const tremoloGain = audioCtx.createGain();
       tremolo.frequency.setValueAtTime(0.09 + idx * 0.025, audioCtx.currentTime);
@@ -276,7 +159,6 @@ document.addEventListener('DOMContentLoaded', () => {
   function toggleAmbientSound() {
     initAudioContext();
     const btn = document.getElementById('btn-ambient');
-
     if (isAmbientPlaying) {
       stopAmbientSound();
       isAmbientPlaying = false;
@@ -291,26 +173,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // =========================================================================
-  // DOM ELEMENTS
+  // DOM REFERENCES
   // =========================================================================
-  const folderLayers = document.querySelectorAll('.folder-item');
-  const tabHitboxes = document.querySelectorAll('.tab-hitbox');
-  const previewCard = document.getElementById('magazine-preview-card');
-  const frontPromptInfo = document.getElementById('front-prompt-info');
-  const btnReadNow = document.getElementById('btn-read-now');
-  const frontCoverImg = document.getElementById('front-cover-img');
-  const previewIssueBadge = document.getElementById('preview-issue-badge');
-  const previewIssueTheme = document.getElementById('preview-issue-theme');
   const folderDossier = document.getElementById('folder-dossier');
-
   const readerModal = document.getElementById('reader-modal');
+  const readerSwitcher = document.getElementById('reader-switcher');
   const btnBack = document.getElementById('btn-back');
   const btnClose = document.getElementById('btn-close');
   const btnFullscreen = document.getElementById('btn-fullscreen');
   const btnExternal = document.getElementById('btn-external');
   const btnSoundToggle = document.getElementById('btn-sound-toggle');
   const btnAmbient = document.getElementById('btn-ambient');
-  const issueSwitcherPills = document.querySelectorAll('.switch-pill');
 
   const readerIssueNumber = document.getElementById('reader-issue-number');
   const readerIssueTheme = document.getElementById('reader-issue-theme');
@@ -323,137 +196,577 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnNextPage = document.getElementById('btn-next-page');
   const pageCounter = document.getElementById('page-counter');
 
-  let currentIssueIndex = 9;
-  let currentActivePreviewIndex = 9;
+  // Engagement Drawer DOM
+  const btnLikePage = document.getElementById('btn-like-page');
+  const btnCommentsToggle = document.getElementById('btn-comments-toggle');
+  const engagementDrawer = document.getElementById('engagement-drawer');
+  const btnCloseDrawer = document.getElementById('btn-close-drawer');
+  const drawerPageLabel = document.getElementById('drawer-page-label');
+  const drawerPagePicker = document.getElementById('drawer-page-picker');
+  const btnModeGeneral = document.getElementById('btn-mode-general');
+  const btnModePage = document.getElementById('btn-mode-page');
+  const pageStepperWrap = document.getElementById('page-stepper-wrap');
+  const btnStepPrev = document.getElementById('btn-step-prev');
+  const btnStepNext = document.getElementById('btn-step-next');
+  const inputPageNum = document.getElementById('input-page-num');
+  const btnDrawerLike = document.getElementById('btn-drawer-like');
+  const drawerLikeText = document.getElementById('drawer-like-text');
+  const tabCommentsPage = document.getElementById('tab-comments-page');
+  const tabCommentsAll = document.getElementById('tab-comments-all');
+  const commentsList = document.getElementById('comments-list');
+  const commentForm = document.getElementById('comment-form');
+  const commentAuthorInput = document.getElementById('comment-author');
+  const commentContentInput = document.getElementById('comment-content');
+  const commentCharCount = document.getElementById('comment-char-count');
+  const btnSubmitComment = document.getElementById('btn-submit-comment');
+  const readerToast = document.getElementById('reader-toast');
+
+  // =========================================================================
+  // APPLICATION STATE
+  // =========================================================================
+  let issuesList = [];
+  let currentIssue = null;
   let pageFlipInstance = null;
-  let coverSwitchTimeout = null;
+  let folderLayers = [];
+  let issueSwitcherPills = [];
+
+  // Engagement state
+  let activePageNumber = 1;       // 0 = Dergi Geneli, >= 1 = Sayfa No
+  let iframePickerMode = 'page';  // 'general' | 'page'
+  let commentsFilterMode = 'page'; // 'page' | 'all'
+  let myLikedPages = new Set();
+  let toastTimeout = null;
+
+  // 30-second active reading tracker state
+  let readTimerInterval = null;
+  let activeReadSeconds = 0;
+  let readRecordedForCurrent = false;
 
   // =========================================================================
-  // DYNAMIC COVER & FOLDER PREVIEW
+  // UTILITY HELPERS
   // =========================================================================
-  function activateFolderPreview(index) {
-    if (!issuesData[index]) return;
-    currentActivePreviewIndex = index;
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
-    // Lift corresponding folder (each folder has its own static cover showcase)
+  function showToast(message) {
+    if (!readerToast) return;
+    readerToast.textContent = message;
+    readerToast.classList.add('show');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      readerToast.classList.remove('show');
+    }, 2200);
+  }
+
+  function formatRelativeDate(isoStr) {
+    try {
+      const date = new Date(isoStr);
+      const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
+      if (diffSec < 60) return 'Az önce';
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)} dk önce`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} sa önce`;
+      return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // =========================================================================
+  // DYNAMIC FOLDER STACK RENDERER (Supports Unlimited Issues from Admin Panel)
+  // =========================================================================
+  function renderFolderDossier(issues) {
+    if (!folderDossier || !issues.length) return;
+
+    const N = issues.length;
+    const palette = CONFIG.FOLDER_PALETTE || [['#844131', '#733729']];
+
+    // Keep front folder's showcase anchored while cleanly expanding viewBox if > 11 issues
+    const extraHeight = N > 11 ? (N - 11) * 36 : 0;
+    const svgH = 760 + extraHeight;
+    const frontTabTop = 384 + extraHeight;
+    const frontBodyTop = 455 + extraHeight;
+    const bottomY = svgH - 10;
+
+    // Dynamic aspect ratio so folders never squash even with 15+ issues
+    folderDossier.style.aspectRatio = `610 / ${svgH}`;
+
+    const step = N > 1 ? Math.min(48, Math.floor((frontTabTop - 20) / (N - 1))) : 0;
+    const badgeH = Math.min(34, Math.max(24, step - 10));
+
+    let foldersHtml = '';
+    let hitboxesHtml = '';
+
+    issues.forEach((issue, idx) => {
+      const isFront = idx === N - 1;
+      const distFromFront = N - 1 - idx;
+
+      const tabTop = isFront ? frontTabTop : frontTabTop - distFromFront * step;
+      const bodyTop = isFront ? frontBodyTop : tabTop + Math.min(60, step + 18);
+      const leftX = isFront
+        ? 97
+        : Math.max(12, Math.round(97 - distFromFront * Math.min(10, 84 / Math.max(1, N - 1))));
+
+      const isWideTab = Boolean(issue.is_special || (issue.number_label || '').length > 4);
+      const tabCurveStart = isWideTab ? 348 : 393;
+      const tabCurveMid1 = isWideTab ? 370 : 415;
+      const tabCurveMid2 = isWideTab ? 366 : 411;
+      const tabCurveEnd = isWideTab ? 392 : 437;
+
+      const badgeLeft = isWideTab ? 406 : 461;
+      const badgeRight = isWideTab ? 536 : 537;
+      const badgeTop = tabTop + (isFront ? 10 : 7);
+      const bH = isFront ? 36 : badgeH;
+      const badgeBottom = badgeTop + bH;
+      const textX = (badgeLeft + badgeRight) / 2;
+      const textY = badgeTop + bH * 0.64;
+
+      const labelText = issue.number_label || `${idx + 1}.`;
+      const fontSize = isWideTab
+        ? (labelText.length > 10 ? 10.5 : 12.2)
+        : (bH <= 26 ? 14.5 : 16);
+
+      const [c1, c2] = palette[idx % palette.length];
+      const gradId = `grad_issue_${issue.id}`;
+
+      const pathD = `M ${leftX} ${bottomY} L ${leftX} ${bodyTop + 16} Q ${leftX} ${bodyTop} ${leftX + 16} ${bodyTop} L ${tabCurveStart} ${bodyTop} C ${tabCurveMid1} ${bodyTop}, ${tabCurveMid2} ${tabTop}, ${tabCurveEnd} ${tabTop} L 566 ${tabTop} Q 582 ${tabTop} 582 ${tabTop + 16} L 582 ${bottomY} Z`;
+
+      const outerBadgeD = `M ${badgeLeft} ${badgeTop} L ${badgeRight} ${badgeTop} L ${badgeRight + 6} ${badgeTop + 6} L ${badgeRight + 6} ${badgeBottom - 6} L ${badgeRight} ${badgeBottom} L ${badgeLeft} ${badgeBottom} L ${badgeLeft - 6} ${badgeBottom - 6} L ${badgeLeft - 6} ${badgeTop + 6} Z`;
+      const innerBadgeD = `M ${badgeLeft + 1} ${badgeTop + 3} L ${badgeRight - 1} ${badgeTop + 3} L ${badgeRight + 3} ${badgeTop + 7} L ${badgeRight + 3} ${badgeBottom - 7} L ${badgeRight - 1} ${badgeBottom - 3} L ${badgeLeft + 1} ${badgeBottom - 3} L ${badgeLeft - 3} ${badgeBottom - 7} L ${badgeLeft - 3} ${badgeTop + 7} Z`;
+
+      // Front folder keeps the welcoming prompt text; other folders show their title
+      const line1 = isFront ? 'okumak istediğiniz' : 'Psikobadem';
+      const line2 = isFront ? 'sayıya tıklayın' : issue.title;
+      const tooltipText = issue.theme ? `${issue.title}: ${issue.theme}` : issue.title;
+
+      // Adjust showcase top percentage if viewBox expanded
+      const showcaseTopPct = ((frontBodyTop - 62) / svgH * 100).toFixed(2);
+
+      foldersHtml += `
+        <article class="folder-item" data-issue-id="${issue.id}" style="z-index: ${idx + 1};" role="button" tabindex="0" aria-label="${escapeHtml(tooltipText)}">
+          <svg viewBox="0 0 610 ${svgH}" class="folder-svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="${c1}"/>
+                <stop offset="100%" stop-color="${c2}"/>
+              </linearGradient>
+            </defs>
+            <path class="folder-shape" d="${pathD}" fill="url(#${gradId})"/>
+            <path class="folder-highlight" d="${pathD}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
+            <g class="tab-badge-group">
+              <path d="${outerBadgeD}" fill="#faf5ea" stroke="#703123" stroke-width="1.2"/>
+              <path d="${innerBadgeD}" fill="none" stroke="#703123" stroke-width="0.8"/>
+              <text x="${textX.toFixed(1)}" y="${textY.toFixed(1)}" font-family="'Playfair Display', Georgia, serif" font-size="${fontSize}" font-weight="bold" fill="#30130c" text-anchor="middle" letter-spacing="${isWideTab ? '0.8' : '0.5'}">${escapeHtml(labelText)}</text>
+            </g>
+          </svg>
+          <div class="folder-tooltip">${escapeHtml(tooltipText)}</div>
+
+          <div class="front-cover-showcase" style="top: ${showcaseTopPct}%;">
+            <div class="magazine-preview-card" role="button" tabindex="0" title="${escapeHtml(issue.title)} okumak için tıklayın">
+              <div class="paperclip" aria-hidden="true"></div>
+              <img src="${escapeHtml(issue.cover_url)}" alt="${escapeHtml(issue.title)} Kapağı" width="185" height="262" loading="${isFront ? 'eager' : 'lazy'}">
+              <div class="card-glare" aria-hidden="true"></div>
+            </div>
+            <div class="front-prompt-info" role="button" tabindex="0">
+              <div class="prompt-badge">${escapeHtml(issue.badge_text || issue.title)}</div>
+              <div class="prompt-title-group">
+                <span class="prompt-line-1">${escapeHtml(line1)}</span>
+                <span class="prompt-line-2">${escapeHtml(line2)}</span>
+              </div>
+              <div class="prompt-theme-sub">${escapeHtml(issue.theme || '')}</div>
+              <button type="button" class="prompt-hint-pill" aria-label="${escapeHtml(issue.title)} Aç">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                  <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                </svg>
+                <span>Tıklayarak oku</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+
+      // Exact clickable hitbox overlay aligned with SVG tab
+      const hitTopPct = ((tabTop / svgH) * 100).toFixed(2);
+      const hitHeightPct = (((isFront ? 56 : Math.max(36, step)) / svgH) * 100).toFixed(2);
+      const hitLeftPct = isWideTab ? '60%' : '68%';
+      const hitWidthPct = isWideTab ? '36%' : '28%';
+
+      hitboxesHtml += `
+        <button
+          type="button"
+          class="tab-hitbox"
+          data-issue-id="${issue.id}"
+          style="top: ${hitTopPct}%; left: ${hitLeftPct}; width: ${hitWidthPct}; height: ${hitHeightPct}%;"
+          title="${escapeHtml(tooltipText)}"
+          aria-label="${escapeHtml(issue.title)} Sekmesi">
+        </button>
+      `;
+    });
+
+    folderDossier.innerHTML = `${foldersHtml}<nav class="tab-hitboxes-layer" aria-label="Klasör Sekmeleri">${hitboxesHtml}</nav>`;
+
+    // Bind interactions
+    folderLayers = Array.from(folderDossier.querySelectorAll('.folder-item'));
+    const tabHitboxes = folderDossier.querySelectorAll('.tab-hitbox');
+
+    tabHitboxes.forEach((hitbox) => {
+      const issueId = Number(hitbox.getAttribute('data-issue-id'));
+      hitbox.addEventListener('mouseenter', () => {
+        activateFolderPreview(issueId);
+        playPaperRustle();
+      });
+      hitbox.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openIssueById(issueId);
+      });
+      hitbox.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openIssueById(issueId);
+        }
+      });
+      hitbox.addEventListener('touchstart', () => {
+        activateFolderPreview(issueId);
+      }, { passive: true });
+    });
+
     folderLayers.forEach((folder) => {
-      const idx = parseInt(folder.getAttribute('data-index'), 10);
-      folder.classList.toggle('is-hovered', idx === index);
+      const issueId = Number(folder.getAttribute('data-issue-id'));
+      const clickableTargets = [
+        folder.querySelector('.magazine-preview-card'),
+        folder.querySelector('.front-prompt-info'),
+        folder.querySelector('.prompt-hint-pill')
+      ];
+      clickableTargets.forEach((el) => {
+        if (!el) return;
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openIssueById(issueId);
+        });
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            openIssueById(issueId);
+          }
+        });
+      });
+    });
+  }
+
+  function renderReaderSwitcher(issues) {
+    if (!readerSwitcher) return;
+    readerSwitcher.innerHTML = issues.map((issue) => {
+      const shortLabel = issue.is_special
+        ? (issue.title.includes('Temmuz') ? 'Özel (Temmuz)' : (issue.title.includes('Eylül') ? 'Özel (Eylül)' : issue.title))
+        : issue.title;
+      return `<button class="switch-pill" data-issue-id="${issue.id}">${escapeHtml(shortLabel)}</button>`;
+    }).join('');
+
+    issueSwitcherPills = Array.from(readerSwitcher.querySelectorAll('.switch-pill'));
+    issueSwitcherPills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const id = Number(pill.getAttribute('data-issue-id'));
+        if (!currentIssue || id !== currentIssue.id) {
+          openIssueById(id);
+        }
+      });
+    });
+  }
+
+  function activateFolderPreview(issueId) {
+    folderLayers.forEach((folder) => {
+      const id = Number(folder.getAttribute('data-issue-id'));
+      folder.classList.toggle('is-hovered', id === issueId);
     });
   }
 
   function resetFolderDossier() {
-    folderLayers.forEach(folder => folder.classList.remove('is-hovered'));
-    currentActivePreviewIndex = 9;
+    folderLayers.forEach((folder) => folder.classList.remove('is-hovered'));
   }
 
-  // =========================================================================
-  // FOLDER DOSSIER INTERACTIONS & TAB HITBOXES
-  // =========================================================================
-  tabHitboxes.forEach((hitbox) => {
-    const tabIndex = parseInt(hitbox.getAttribute('data-tab-index'), 10);
-
-    // Hover on tab lifts that folder
-    hitbox.addEventListener('mouseenter', () => {
-      activateFolderPreview(tabIndex);
-      playPaperRustle();
-    });
-
-    // Click on tab (Opens specific issue directly)
-    hitbox.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      openIssue(tabIndex);
-    });
-
-    // Keyboard accessibility
-    hitbox.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openIssue(tabIndex);
-      }
-    });
-
-    // Touch support for mobile/tablet
-    hitbox.addEventListener('touchstart', () => {
-      activateFolderPreview(tabIndex);
-    }, { passive: true });
-  });
-
-  // Revert showcase to Son Sayı when leaving dossier completely
   if (folderDossier) {
-    folderDossier.addEventListener('mouseleave', () => {
-      resetFolderDossier();
-    });
+    folderDossier.addEventListener('mouseleave', resetFolderDossier);
   }
 
-  // Wire up click listeners on EVERY folder's cover card, prompt info & button
-  folderLayers.forEach((folder) => {
-    const idx = parseInt(folder.getAttribute('data-index'), 10);
-    const card = folder.querySelector('.magazine-preview-card');
-    const promptInfo = folder.querySelector('.front-prompt-info');
-    const readBtn = folder.querySelector('.prompt-hint-pill');
+  // =========================================================================
+  // 30-SECOND ACTIVE READING TIMER (Counts silently; shown only in Admin Panel)
+  // =========================================================================
+  function stopReadTimer() {
+    if (readTimerInterval) {
+      clearInterval(readTimerInterval);
+      readTimerInterval = null;
+    }
+  }
 
-    if (card) {
-      card.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openIssue(idx);
-      });
-      card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          e.stopPropagation();
-          openIssue(idx);
-        }
-      });
+  function startReadTimer(issue) {
+    stopReadTimer();
+    activeReadSeconds = 0;
+    readRecordedForCurrent = false;
+
+    readTimerInterval = setInterval(() => {
+      if (!readerModal.classList.contains('active')) return;
+      if (document.visibilityState !== 'visible') return;
+      if (!currentIssue || currentIssue.id !== issue.id) return;
+
+      activeReadSeconds += 1;
+
+      if (!readRecordedForCurrent && activeReadSeconds >= READ_THRESHOLD_SEC) {
+        readRecordedForCurrent = true;
+        DB.recordIssueRead(issue.id, activeReadSeconds);
+        stopReadTimer();
+      }
+    }, 1000);
+  }
+
+  // =========================================================================
+  // ENGAGEMENT DRAWER (PER-PAGE LIKES & COMMENTS)
+  // =========================================================================
+  function getPageDisplayLabel(pageNum) {
+    return pageNum === 0 ? 'Dergi Geneli' : `Sayfa ${pageNum}`;
+  }
+
+  function updateLikeButtonsUI() {
+    const isLiked = myLikedPages.has(activePageNumber);
+    btnLikePage.classList.toggle('liked', isLiked);
+    btnLikePage.title = isLiked
+      ? `${getPageDisplayLabel(activePageNumber)} — Beğenildi`
+      : `${getPageDisplayLabel(activePageNumber)} — Beğen`;
+
+    btnDrawerLike.classList.toggle('liked', isLiked);
+    drawerLikeText.textContent = isLiked
+      ? `${getPageDisplayLabel(activePageNumber)} Beğenildi`
+      : `${getPageDisplayLabel(activePageNumber)} — Beğen`;
+  }
+
+  function syncDrawerPageContext() {
+    if (!currentIssue) return;
+    const isNative = currentIssue.issue_type === 'native';
+
+    drawerPagePicker.classList.toggle('auto-mode', isNative);
+    drawerPageLabel.textContent = isNative
+      ? `${getPageDisplayLabel(activePageNumber)} (Otomatik)`
+      : getPageDisplayLabel(activePageNumber);
+
+    btnModeGeneral.classList.toggle('active', iframePickerMode === 'general');
+    btnModePage.classList.toggle('active', iframePickerMode === 'page');
+    pageStepperWrap.style.display = iframePickerMode === 'page' ? 'flex' : 'none';
+
+    if (activePageNumber >= 1) {
+      inputPageNum.value = activePageNumber;
     }
 
-    if (promptInfo) {
-      promptInfo.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openIssue(idx);
-      });
-      promptInfo.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          e.stopPropagation();
-          openIssue(idx);
-        }
-      });
+    tabCommentsPage.textContent = activePageNumber === 0 ? 'Dergi Geneli' : `Sayfa ${activePageNumber}`;
+    updateLikeButtonsUI();
+  }
+
+  async function refreshComments() {
+    if (!currentIssue) return;
+    commentsList.innerHTML = '<div class="comments-empty">Yorumlar yükleniyor...</div>';
+
+    const pageFilter = commentsFilterMode === 'page' ? activePageNumber : null;
+    const comments = await DB.fetchComments(currentIssue.id, pageFilter);
+
+    if (!comments || comments.length === 0) {
+      commentsList.innerHTML = `
+        <div class="comments-empty">
+          ${commentsFilterMode === 'page'
+            ? `${escapeHtml(getPageDisplayLabel(activePageNumber))} için henüz yorum yok. İlk yorumu siz bırakın!`
+            : 'Bu dergi için henüz yorum yapılmamış. İlk yorumu siz bırakın!'}
+        </div>
+      `;
+      return;
     }
 
-    if (readBtn) {
-      readBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openIssue(idx);
-      });
+    commentsList.innerHTML = comments.map((c) => `
+      <div class="comment-card">
+        <div class="comment-meta">
+          <span class="comment-author">${escapeHtml(c.author_name || 'Anonim')}</span>
+          <div class="comment-right-meta">
+            <span class="comment-page-tag">${escapeHtml(getPageDisplayLabel(Number(c.page_number)))}</span>
+            <span class="comment-date">${escapeHtml(formatRelativeDate(c.created_at))}</span>
+          </div>
+        </div>
+        <div class="comment-body">${escapeHtml(c.content)}</div>
+      </div>
+    `).join('');
+  }
+
+  async function initEngagementForIssue(issue) {
+    myLikedPages = new Set();
+    commentsFilterMode = 'page';
+    tabCommentsPage.classList.add('active');
+    tabCommentsAll.classList.remove('active');
+
+    if (issue.issue_type === 'native') {
+      activePageNumber = 1;
+    } else {
+      iframePickerMode = 'page';
+      activePageNumber = 1;
+      inputPageNum.value = 1;
+    }
+
+    syncDrawerPageContext();
+    myLikedPages = await DB.getMyLikes(issue.id);
+    updateLikeButtonsUI();
+
+    if (engagementDrawer.classList.contains('open')) {
+      refreshComments();
+    }
+  }
+
+  async function handleLikeToggle() {
+    if (!currentIssue) return;
+    try {
+      const { liked } = await DB.togglePageLike(currentIssue.id, activePageNumber);
+      if (liked) {
+        myLikedPages.add(activePageNumber);
+        showToast(`${getPageDisplayLabel(activePageNumber)} beğenildi ❤️`);
+      } else {
+        myLikedPages.delete(activePageNumber);
+        showToast('Beğeni kaldırıldı');
+      }
+      updateLikeButtonsUI();
+    } catch (err) {
+      console.error('Like error:', err);
+      showToast('Beğeni kaydedilemedi, tekrar deneyin.');
+    }
+  }
+
+  function openEngagementDrawer() {
+    engagementDrawer.classList.add('open');
+    btnCommentsToggle.classList.add('active');
+    syncDrawerPageContext();
+    refreshComments();
+  }
+
+  function closeEngagementDrawer() {
+    engagementDrawer.classList.remove('open');
+    btnCommentsToggle.classList.remove('active');
+  }
+
+  btnLikePage.addEventListener('click', handleLikeToggle);
+  btnDrawerLike.addEventListener('click', handleLikeToggle);
+
+  btnCommentsToggle.addEventListener('click', () => {
+    if (engagementDrawer.classList.contains('open')) {
+      closeEngagementDrawer();
+    } else {
+      openEngagementDrawer();
+    }
+  });
+
+  btnCloseDrawer.addEventListener('click', closeEngagementDrawer);
+
+  // Manual page picker controls (for iframe issues)
+  btnModeGeneral.addEventListener('click', () => {
+    iframePickerMode = 'general';
+    activePageNumber = 0;
+    syncDrawerPageContext();
+    if (commentsFilterMode === 'page') refreshComments();
+  });
+
+  btnModePage.addEventListener('click', () => {
+    iframePickerMode = 'page';
+    activePageNumber = Math.max(1, parseInt(inputPageNum.value, 10) || 1);
+    syncDrawerPageContext();
+    if (commentsFilterMode === 'page') refreshComments();
+  });
+
+  btnStepPrev.addEventListener('click', () => {
+    const nextVal = Math.max(1, (parseInt(inputPageNum.value, 10) || 1) - 1);
+    inputPageNum.value = nextVal;
+    activePageNumber = nextVal;
+    syncDrawerPageContext();
+    if (commentsFilterMode === 'page') refreshComments();
+  });
+
+  btnStepNext.addEventListener('click', () => {
+    const nextVal = Math.min(200, (parseInt(inputPageNum.value, 10) || 1) + 1);
+    inputPageNum.value = nextVal;
+    activePageNumber = nextVal;
+    syncDrawerPageContext();
+    if (commentsFilterMode === 'page') refreshComments();
+  });
+
+  inputPageNum.addEventListener('change', () => {
+    const val = Math.min(200, Math.max(1, parseInt(inputPageNum.value, 10) || 1));
+    inputPageNum.value = val;
+    activePageNumber = val;
+    syncDrawerPageContext();
+    if (commentsFilterMode === 'page') refreshComments();
+  });
+
+  tabCommentsPage.addEventListener('click', () => {
+    commentsFilterMode = 'page';
+    tabCommentsPage.classList.add('active');
+    tabCommentsAll.classList.remove('active');
+    refreshComments();
+  });
+
+  tabCommentsAll.addEventListener('click', () => {
+    commentsFilterMode = 'all';
+    tabCommentsAll.classList.add('active');
+    tabCommentsPage.classList.remove('active');
+    refreshComments();
+  });
+
+  commentContentInput.addEventListener('input', () => {
+    commentCharCount.textContent = `${commentContentInput.value.length} / 600`;
+  });
+
+  commentForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentIssue) return;
+
+    const content = commentContentInput.value.trim();
+    const author = commentAuthorInput.value.trim();
+    if (!content) return;
+
+    btnSubmitComment.disabled = true;
+    btnSubmitComment.textContent = 'Gönderiliyor...';
+    try {
+      await DB.postComment(currentIssue.id, activePageNumber, author, content);
+      commentContentInput.value = '';
+      commentCharCount.textContent = '0 / 600';
+      showToast('Yorumunuz paylaşıldı 💬');
+      await refreshComments();
+    } catch (err) {
+      console.error('Comment submit error:', err);
+      showToast('Yorum gönderilemedi: ' + (err.message || 'Hata'));
+    } finally {
+      btnSubmitComment.disabled = false;
+      btnSubmitComment.textContent = 'Yorum Gönder';
     }
   });
 
   // =========================================================================
-  // OPEN ISSUE IN FLIPBOOK READER
+  // OPEN / CLOSE ISSUE IN FLIPBOOK READER
   // =========================================================================
-  function openIssue(index, immediate = false) {
-    currentIssueIndex = index;
-    const data = issuesData[index];
+  function openIssueById(issueId, immediate = false) {
+    const data = issuesList.find((i) => Number(i.id) === Number(issueId));
     if (!data) return;
 
-    const targetFolder = document.querySelector(`.folder-item[data-index="${index}"]`);
+    currentIssue = data;
+    const targetFolder = document.querySelector(`.folder-item[data-issue-id="${data.id}"]`);
     if (targetFolder && !immediate) {
       targetFolder.classList.add('opening');
     }
-
     if (!immediate) playPaperRustle();
 
     const applyOpen = () => {
-      // Update Reader Header
       readerIssueNumber.textContent = data.title;
-      readerIssueTheme.textContent = data.theme;
+      readerIssueTheme.textContent = data.theme || '';
 
-      // Update Switcher Pills active state
-      issueSwitcherPills.forEach(pill => {
-        const pillIdx = parseInt(pill.getAttribute('data-switch-to'), 10);
-        const isActive = pillIdx === index;
+      issueSwitcherPills.forEach((pill) => {
+        const pillId = Number(pill.getAttribute('data-issue-id'));
+        const isActive = pillId === Number(data.id);
         pill.classList.toggle('active', isActive);
         if (isActive) {
           try {
@@ -462,34 +775,35 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
 
-      // Update External Link Button
-      if (data.originalUrl) {
+      if (data.original_url) {
         btnExternal.style.display = 'flex';
-        btnExternal.href = data.originalUrl;
+        btnExternal.href = data.original_url;
       } else {
         btnExternal.style.display = 'none';
       }
 
-      // Render Issue Content based on Type
-      if (data.type === 'iframe') {
+      if (data.issue_type === 'iframe') {
         nativeWrap.style.display = 'none';
         iframeWrap.style.display = 'flex';
         destroyNativeFlipbook();
         iframeElement.src = data.url;
-      } else if (data.type === 'native' || data.type === 'special') {
+      } else if (data.issue_type === 'native') {
         iframeWrap.style.display = 'none';
         iframeElement.src = 'about:blank';
         nativeWrap.style.display = 'flex';
-        initNativeFlipbook(index);
+        initNativeFlipbook(data);
       }
 
-      // Show Reader Modal
       readerModal.classList.add('active');
       document.body.style.overflow = 'hidden';
 
       if (targetFolder) {
         targetFolder.classList.remove('opening');
       }
+
+      // Initialize Engagement & 30s Active Read Tracker
+      initEngagementForIssue(data);
+      startReadTimer(data);
     };
 
     if (immediate) {
@@ -499,8 +813,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Close Reader Modal
   function closeReader() {
+    stopReadTimer();
+    closeEngagementDrawer();
     readerModal.classList.remove('active');
     document.body.style.overflow = '';
     iframeElement.src = 'about:blank';
@@ -511,18 +826,8 @@ document.addEventListener('DOMContentLoaded', () => {
   btnBack.addEventListener('click', closeReader);
   btnClose.addEventListener('click', closeReader);
 
-  // Switcher Pills inside Reader
-  issueSwitcherPills.forEach(pill => {
-    pill.addEventListener('click', () => {
-      const idx = parseInt(pill.getAttribute('data-switch-to'), 10);
-      if (idx !== currentIssueIndex) {
-        openIssue(idx);
-      }
-    });
-  });
-
   // =========================================================================
-  // NATIVE STPAGEFLIP ENGINE (Sayı 5 & Özel Sayı)
+  // NATIVE STPAGEFLIP ENGINE (Local & Admin-Uploaded PDF Issues)
   // =========================================================================
   function destroyNativeFlipbook() {
     if (pageFlipInstance) {
@@ -534,60 +839,42 @@ document.addEventListener('DOMContentLoaded', () => {
     flipbookContainer.innerHTML = '';
   }
 
-  function initNativeFlipbook(index, startPageIndex = 0) {
+  function initNativeFlipbook(data, startPageIndex = 0) {
     destroyNativeFlipbook();
+    if (!data || !data.pages_path || !data.total_pages) return;
 
-    const data = issuesData[index];
-    if (!data) return;
-
-    // Measure stage dimensions accurately
     const stage = document.querySelector('.flipbook-stage') || nativeWrap;
     const stageW = stage ? stage.clientWidth : window.innerWidth;
     const stageH = stage ? stage.clientHeight : (window.innerHeight - 130);
-
     const isMobile = stageW < 768;
 
-    // Calculate responsive flipbook dimensions
     let bookWidth, bookHeight;
-
     if (isMobile) {
-      // Single-page portrait mode on mobile
       const availW = Math.max(260, stageW - 20);
       const availH = Math.max(340, stageH - 12);
-
-      // Single A4 page: ratio = 1.4142 (height / width)
       const maxW_from_H = availH / 1.4142;
       bookWidth = Math.round(Math.min(availW, maxW_from_H));
       bookHeight = Math.round(bookWidth * 1.4142);
     } else {
-      // Two-page spread on desktop & tablets
       const availW = Math.max(500, stageW - 44);
       const availH = Math.max(360, stageH - 16);
-
-      // Two A4 pages side-by-side: spread ratio = 1.4142 (spreadWidth / height)
-      // spreadWidth = 2 * bookWidth = 1.4142 * bookHeight
-      // bookHeight = spreadWidth / 1.4142 <= availW / 1.4142
       const maxH_from_W = availW / 1.4142;
       bookHeight = Math.round(Math.min(availH, maxH_from_W));
       bookWidth = Math.round(bookHeight / 1.4142);
     }
 
-    // Build Pages HTML
+    const basePath = data.pages_path.replace(/\/+$/, '');
     let pagesHtml = '';
-
-    if (data.type === 'native' && data.pagesPath && data.totalPages) {
-      for (let p = 1; p <= data.totalPages; p++) {
-        pagesHtml += `
-          <div class="book-page" data-density="${p === 1 || p === data.totalPages ? 'hard' : 'soft'}">
-            <img src="${data.pagesPath}/${p}.webp" alt="Psikobadem ${data.title} - Sayfa ${p}" loading="${p <= 4 ? 'eager' : 'lazy'}" />
-          </div>
-        `;
-      }
+    for (let p = 1; p <= data.total_pages; p++) {
+      pagesHtml += `
+        <div class="book-page" data-density="${p === 1 || p === data.total_pages ? 'hard' : 'soft'}">
+          <img src="${escapeHtml(basePath)}/${p}.webp" alt="Psikobadem ${escapeHtml(data.title)} - Sayfa ${p}" loading="${p <= 4 ? 'eager' : 'lazy'}" />
+        </div>
+      `;
     }
 
     flipbookContainer.innerHTML = pagesHtml;
 
-    // Instantiate StPageFlip
     try {
       const PageFlip = window.St?.PageFlip;
       if (!PageFlip) {
@@ -608,18 +895,17 @@ document.addEventListener('DOMContentLoaded', () => {
         showCover: true,
         mobileScrollSupport: false,
         usePortrait: isMobile,
-        startPage: Math.min(startPageIndex, (data.totalPages ? data.totalPages - 1 : 0))
+        startPage: Math.min(startPageIndex, Math.max(0, data.total_pages - 1))
       });
 
       pageFlipInstance.loadFromHTML(document.querySelectorAll('.book-page'));
 
-      // Event: Flip Page
-      pageFlipInstance.on('flip', (e) => {
+      pageFlipInstance.on('flip', () => {
         playPageTurn();
         updatePageCounter();
       });
 
-      pageFlipInstance.on('changeState', (e) => {
+      pageFlipInstance.on('changeState', () => {
         updatePageCounter();
       });
 
@@ -642,188 +928,28 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       pageCounter.textContent = `Sayfa ${current} / ${total}`;
     }
+
+    // Automatically sync active page number for likes & comments on native flipbooks
+    if (currentIssue && currentIssue.issue_type === 'native' && activePageNumber !== current) {
+      activePageNumber = current;
+      syncDrawerPageContext();
+      if (engagementDrawer.classList.contains('open') && commentsFilterMode === 'page') {
+        refreshComments();
+      }
+    }
   }
 
-  // Next / Previous buttons for Native Flipbook
   btnPrevPage.addEventListener('click', () => {
-    if (pageFlipInstance) {
-      pageFlipInstance.flipPrev();
-    }
+    if (pageFlipInstance) pageFlipInstance.flipPrev();
   });
 
   btnNextPage.addEventListener('click', () => {
-    if (pageFlipInstance) {
-      pageFlipInstance.flipNext();
-    }
+    if (pageFlipInstance) pageFlipInstance.flipNext();
   });
-
-  // =========================================================================
-  // ÖZEL SAYI PAGES GENERATOR
-  // =========================================================================
-  function generateSpecialIssuePages() {
-    return `
-      <!-- Sayfa 1: Kapak -->
-      <div class="book-page special-page cover" data-density="hard">
-        <div class="special-cover-badge">
-          <img src="assets/logo.png" alt="Acıbadem Psikoloji Kulübü" />
-        </div>
-        <div class="special-cover-subtitle">Acıbadem Üniversitesi Psikoloji Kulübü</div>
-        <h1 class="special-cover-title">PSİKOBADEM</h1>
-        <div class="special-cover-theme">Özel Edisyon: Varoluş, Sanat ve İnsan Ruhu</div>
-        <p style="margin-top: 1.5rem; font-size: 0.85rem; color: #eedbc7; letter-spacing: 1px;">ÖĞRENCİ ÜRETİMİYLE ŞEKİLLENEN İÇERİKLER</p>
-      </div>
-
-      <!-- Sayfa 2: Editörden -->
-      <div class="book-page special-page" data-density="soft">
-        <div class="special-header-decor">
-          <span>Psikobadem Özel Sayı</span>
-          <span>Editörden</span>
-        </div>
-        <h2 class="special-headline">Kelimelerin İyileştirici Gücü</h2>
-        <div class="special-lead">
-          "Bir dergi, bir araya gelmiş zihinlerin ortak nefesi, düşüncelerin sayfalar arasında yankılanan sesidir."
-        </div>
-        <div class="special-body-text">
-          <p>Sevgili Psikobadem Okurları,</p>
-          <p style="margin-top: 0.8rem;">Acıbadem Üniversitesi Psikoloji Kulübü olarak yola çıktığımız ilk günden beri, psikoloji bilimini yalnızca amfilerin ve ders kitaplarının sınırlarında tutmamayı, onu hayatın her alanına dokunan canlı bir anlatıya dönüştürmeyi amaçladık.</p>
-          <p style="margin-top: 0.8rem;">Pozitif psikolojiden bağlanma kuramına, yasın derin dehlizlerinden yeni yılın umut dolu eşiklerine kadar uzanan bu yolculukta şimdi sizleri bu özel arşiv edisyonu ile selamlıyoruz.</p>
-        </div>
-        <div class="special-footer-decor">
-          <span>Yayın Kurulu</span>
-          <span>Sayfa 2</span>
-        </div>
-      </div>
-
-      <!-- Sayfa 3: Özel Makale 1 -->
-      <div class="book-page special-page" data-density="soft">
-        <div class="special-header-decor">
-          <span>Dosya Konusu</span>
-          <span>Varoluş & Anlam</span>
-        </div>
-        <h2 class="special-headline">Anlam Arayışının İzinde</h2>
-        <div class="special-lead">
-          Viktor Frankl'dan Günümüz Modern İnsanına: Yaşamaya Değer Bir Neden Bulmak.
-        </div>
-        <div class="special-body-text">
-          <p>Varoluşsal psikoterapi, insanı yalnızca biyolojik ya da psikolojik dürtülerin toplamı olarak değil; seçim yapabilen, sorumluluk alan ve en karanlık koşullarda dahi anlamına tutunan bir varlık olarak tanımlar.</p>
-          <div class="special-quote">
-            "Yaşamak için bir 'neden'i olan insan, hemen her 'nasıl'a katlanabilir."
-            <div style="font-size: 0.85rem; margin-top: 6px; font-style: normal; color: #8b3c29;">— Friedrich Nietzsche</div>
-          </div>
-          <p>Belirsizliklerle dolu çağımızda, kendi anlam haritamızı çizmek belki de ruh sağlığımızın en sağlam çıpasıdır.</p>
-        </div>
-        <div class="special-footer-decor">
-          <span>Psikobadem Araştırma</span>
-          <span>Sayfa 3</span>
-        </div>
-      </div>
-
-      <!-- Sayfa 4: Klinik Perspektif -->
-      <div class="book-page special-page" data-density="soft">
-        <div class="special-header-decor">
-          <span>İlişkiler & Ruh</span>
-          <span>Bağlanma Stilleri</span>
-        </div>
-        <h2 class="special-headline">Dijital Çağda Güvenli Bağlar</h2>
-        <div class="special-body-text">
-          <p>John Bowlby'nin temellerini attığı Bağlanma Kuramı, bebeklikte kurulan bağların yetişkinlikteki romantik ve sosyal ilişkilerimizi nasıl biçimlendirdiğini gösterir.</p>
-          <p style="margin-top: 0.8rem;">Bugün ekranların arkasında kurulan ilişkiler, kaygılı ve kaçıngan bağlanma örüntülerini yeniden tetiklemekte. Ancak unutmamalıyız ki güvenli bağlanma bir kader değil; farkındalık, empati ve içgörüyle her yaşta kazanılabilen bir beceridir.</p>
-          <div class="special-quote">
-            "İyileşme, kendimizle ve başkalarıyla kurduğumuz şefkatli temasla başlar."
-          </div>
-        </div>
-        <div class="special-footer-decor">
-          <span>Klinik Psikoloji Masası</span>
-          <span>Sayfa 4</span>
-        </div>
-      </div>
-
-      <!-- Sayfa 5: Kulüp Etkinlikleri & Bellek -->
-      <div class="book-page special-page" data-density="soft">
-        <div class="special-header-decor">
-          <span>Kulüp Belleği</span>
-          <span>Acıbadem Psikoloji</span>
-        </div>
-        <h2 class="special-headline">Üretimle Büyüyen Bir Topluluk</h2>
-        <div class="special-body-text">
-          <p>Acıbadem Üniversitesi Psikoloji Kulübü olarak yıl boyunca gerçekleştirdiğimiz:</p>
-          <ul style="margin: 0.8rem 0 0.8rem 1.5rem; line-height: 1.8;">
-            <li>Geleneksel Psikoloji Zirveleri ve Alan Uzmanı Seminerleri</li>
-            <li>Film Okumaları ve Karakter Analiz Atölyeleri</li>
-            <li>Akademik Makale Tartışma Masaları</li>
-            <li>Psikobadem Dergisi Yazı ve Tasarım Kolektifi</li>
-          </ul>
-          <p>Öğrencilerin kaleminden çıkan her bir yazı, paylaşılan her düşünce bizleri daha güçlü ve kenetlenmiş bir topluluk haline getiriyor.</p>
-        </div>
-        <div class="special-footer-decor">
-          <span>Etkinlikler & Paylaşımlar</span>
-          <span>Sayfa 5</span>
-        </div>
-      </div>
-
-      <!-- Sayfa 6: Kitap & Sinema Önerileri -->
-      <div class="book-page special-page" data-density="soft">
-        <div class="special-header-decor">
-          <span>Kültür & Sanat</span>
-          <span>Tavsiyeler</span>
-        </div>
-        <h2 class="special-headline">Zihnin Derinliklerine Yolculuk</h2>
-        <div class="special-lead">Kulüp üyelerimizin seçtiği başucu eserleri:</div>
-        <div class="special-body-text">
-          <p><strong>📖 İnsanın Anlam Arayışı</strong> — Viktor E. Frankl</p>
-          <p style="margin-top: 0.5rem;"><strong>📖 Beden Kayıt Tutar</strong> — Bessel van der Kolk</p>
-          <p style="margin-top: 0.5rem;"><strong>📖 Günübirlik Hayatlar</strong> — Irvin D. Yalom</p>
-          <p style="margin-top: 0.5rem;"><strong>🎬 A Beautiful Mind</strong> — Ron Howard</p>
-          <p style="margin-top: 0.5rem;"><strong>🎬 Ordinary People</strong> — Robert Redford</p>
-        </div>
-        <div class="special-footer-decor">
-          <span>Kültür Sanat Seçkisi</span>
-          <span>Sayfa 6</span>
-        </div>
-      </div>
-
-      <!-- Sayfa 7: Teşekkür & Ekip -->
-      <div class="book-page special-page" data-density="soft">
-        <div class="special-header-decor">
-          <span>Emeği Geçenler</span>
-          <span>Yayın Ekibi</span>
-        </div>
-        <h2 class="special-headline">Birlikte Ürettik</h2>
-        <div class="special-body-text">
-          <p>Psikobadem dergisinin tüm sayılarında emeği geçen yazar ekibimize, tasarımcılarımıza, fikirleriyle dergimize zenginlik katan tüm kulüp üyelerimize ve bizi ilgiyle takip eden okurlarımıza sonsuz teşekkürlerimizle.</p>
-          <div class="special-quote">
-            "Fark etmek, anlamak ve paylaşmak için yazmaya devam ediyoruz."
-          </div>
-          <p style="margin-top: 1rem; text-align: center; font-weight: 600; color: #8b3c29;">
-            Acıbadem Üniversitesi Psikoloji Kulübü Yönetim Kurulu
-          </p>
-        </div>
-        <div class="special-footer-decor">
-          <span>Teşekkürlerimizle</span>
-          <span>Sayfa 7</span>
-        </div>
-      </div>
-
-      <!-- Sayfa 8: Arka Kapak -->
-      <div class="book-page special-page cover" data-density="hard">
-        <div class="special-cover-badge" style="width: 80px; height: 80px; margin-bottom: 1.5rem;">
-          <img src="assets/logo.png" alt="Acıbadem Psikoloji Kulübü" />
-        </div>
-        <h2 style="font-family: var(--font-display); font-size: 2rem; color: #fff; margin-bottom: 0.8rem;">Bize Ulaşın</h2>
-        <p style="font-size: 1rem; color: #eedbc7; margin-bottom: 1.5rem;">Düşünceleriniz, yazı önerileriniz ve katkılarınız için:</p>
-        <p style="font-size: 1.1rem; color: var(--accent-gold); font-weight: 600; margin-bottom: 0.5rem;">📸 @acupsikolojikulubu</p>
-        <p style="font-size: 0.95rem; color: #eedbc7;">✉️ acupsikolojikulubu@gmail.com</p>
-        <p style="margin-top: 2rem; font-size: 0.8rem; color: rgba(255, 255, 255, 0.6); letter-spacing: 2px;">
-          ACIBADEM ÜNİVERSİTESİ • İSTANBUL
-        </p>
-      </div>
-    `;
-  }
 
   // =========================================================================
   // CONTROLS & EVENT LISTENERS
   // =========================================================================
-  // Fullscreen Toggle
   btnFullscreen.addEventListener('click', () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {});
@@ -832,7 +958,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Fullscreen State Listener (Resize Flipbook & Update Icon)
   document.addEventListener('fullscreenchange', () => {
     const isFullscreen = !!document.fullscreenElement;
     btnFullscreen.innerHTML = isFullscreen ? `
@@ -846,30 +971,37 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
     btnFullscreen.title = isFullscreen ? 'Tam Ekrandan Çık' : 'Tam Ekran';
 
-    if (readerModal.classList.contains('active') && pageFlipInstance) {
+    if (readerModal.classList.contains('active') && pageFlipInstance && currentIssue) {
       const savedPage = pageFlipInstance.getCurrentPageIndex();
       setTimeout(() => {
-        initNativeFlipbook(currentIssueIndex, savedPage);
+        initNativeFlipbook(currentIssue, savedPage);
       }, 150);
     }
   });
 
-  // Sound Effects Toggle
   btnSoundToggle.addEventListener('click', () => {
     soundEnabled = !soundEnabled;
     btnSoundToggle.style.color = soundEnabled ? 'var(--text-cream)' : '#ff6b6b';
     btnSoundToggle.title = soundEnabled ? 'Ses Efektleri: Açık' : 'Ses Efektleri: Kapalı';
   });
 
-  // Ambient Writer Room Music / Sound Toggle
   btnAmbient.addEventListener('click', toggleAmbientSound);
 
-  // Keyboard Shortcuts
   window.addEventListener('keydown', (e) => {
     if (!readerModal.classList.contains('active')) return;
+    // Ignore arrow keys while typing in comment box
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea') {
+      if (e.key === 'Escape') closeEngagementDrawer();
+      return;
+    }
 
     if (e.key === 'Escape') {
-      closeReader();
+      if (engagementDrawer.classList.contains('open')) {
+        closeEngagementDrawer();
+      } else {
+        closeReader();
+      }
     } else if (e.key === 'ArrowRight' || e.key === 'PageDown') {
       if (pageFlipInstance) pageFlipInstance.flipNext();
     } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
@@ -877,34 +1009,43 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Responsive Resize Handling with Page Preservation
   let resizeTimeout;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimeout);
     resizeTimeout = setTimeout(() => {
-      if (readerModal.classList.contains('active') && pageFlipInstance) {
+      if (readerModal.classList.contains('active') && pageFlipInstance && currentIssue) {
         const savedPage = pageFlipInstance.getCurrentPageIndex();
-        initNativeFlipbook(currentIssueIndex, savedPage);
+        initNativeFlipbook(currentIssue, savedPage);
       }
     }, 200);
   });
 
-  // URL Hash / Query Parameter Direct Link Support (?sayi=5 or #5)
+  // =========================================================================
+  // INITIALIZE ARCHIVE & HANDLE DIRECT DEEP LINKS (?sayi=8, #temmuz, vb.)
+  // =========================================================================
+  issuesList = await DB.fetchActiveIssues();
+  renderFolderDossier(issuesList);
+  renderReaderSwitcher(issuesList);
+
   const urlParams = new URLSearchParams(window.location.search);
-  const requestedSayi = urlParams.get('sayi') || urlParams.get('issue') || window.location.hash.replace('#', '');
-  if (requestedSayi) {
-    let targetIndex = null;
-    const slug = requestedSayi.toLowerCase();
-    if (slug === 'ozel1' || slug === 'temmuz') {
-      targetIndex = 8;
-    } else if (slug === 'ozel' || slug === 'özel' || slug === 'ozel2' || slug === 'eylul') {
-      targetIndex = 9;
-    } else {
-      const parsed = parseInt(requestedSayi, 10);
-      if (parsed >= 1 && parsed <= 9) targetIndex = parsed;
+  const requestedRaw = (urlParams.get('sayi') || urlParams.get('issue') || window.location.hash.replace('#', '')).trim().toLowerCase();
+
+  if (requestedRaw) {
+    let matched = issuesList.find((i) => String(i.slug || '').toLowerCase() === requestedRaw);
+    if (!matched) {
+      if (requestedRaw === 'ozel1') {
+        matched = issuesList.find((i) => i.slug === 'temmuz');
+      } else if (requestedRaw === 'ozel' || requestedRaw === 'özel' || requestedRaw === 'ozel2') {
+        matched = issuesList.find((i) => i.slug === 'eylul') || issuesList[issuesList.length - 1];
+      } else {
+        const parsed = parseInt(requestedRaw, 10);
+        if (!Number.isNaN(parsed)) {
+          matched = issuesList.find((i) => Number(i.id) === parsed || Number(i.sort_order) === parsed);
+        }
+      }
     }
-    if (targetIndex) {
-      openIssue(targetIndex, true);
+    if (matched) {
+      openIssueById(matched.id, true);
     }
   }
 });
