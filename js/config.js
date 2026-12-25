@@ -8,9 +8,9 @@
  */
 
 window.PSIKOBADEM_CONFIG = {
-  // Supabase Proje Bilgileri (Boş bırakıldığında site varsayılan yerel arşivle çalışmaya devam eder)
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  // Supabase Proje Bilgileri (Yalnızca public/publishable anahtar kullanılır; secret key asla koda eklenmez)
+  SUPABASE_URL: 'https://frbovbnbvveawrgrtjan.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_ToW5PJ-I3PRw281P9UQBGg_SeqursQh',
 
   // Aktif okunma sayacı eşiği (saniye)
   READ_THRESHOLD_SECONDS: 30,
